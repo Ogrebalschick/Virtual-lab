@@ -500,3 +500,41 @@
     #ui-panel .math-stack .math-block {
         margin: 0;
     }
+
+/* ─── Запрет лишних анимаций кликов ───────────────────────────────────────── */
+
+/* Кнопки панели: только лёгкий hover по рамке, никаких scale/transform на клик */
+#ui-panel button {
+    transition: border-color 0.1s;
+}
+
+    #ui-panel button:active {
+        transform: none;
+        transition: none;
+    }
+
+/* Вкладки: переключение мгновенное */
+#ui-panel .ui-tabs button {
+    transition: color 0.1s, border-bottom-color 0.1s;
+}
+
+    #ui-panel .ui-tabs button:active {
+        transform: none;
+        transition: none;
+    }
+
+/* Карточки результатов: никакого expand/fadeIn */
+#ui-panel .ui-card {
+    transition: none;
+    animation: none;
+}
+
+/* Убираем лишний outline-flash в Chrome/Edge при клике */
+#ui-panel button:focus-visible {
+    outline: 1px solid rgba(92, 225, 255, 0.5);
+    outline-offset: 2px;
+}
+
+#ui-panel button:focus:not(:focus-visible) {
+    outline: none;
+}

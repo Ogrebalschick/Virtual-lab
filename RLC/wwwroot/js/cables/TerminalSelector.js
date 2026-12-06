@@ -31,12 +31,11 @@ export class TerminalSelector {
             }
         }
 
-        // ФИКС: Если кликнули мимо клемм, и до этого была выбрана клемма — сбрасываем выбор
+        // Если кликнули мимо клемм, и до этого была выбрана клемма — сбрасываем выбор
         if (this.firstSelected) {
             this.registry.setHighlight(this.firstSelected, false);
             this.firstSelected = null;
             document.body.style.cursor = 'default';
-            console.log("Выделение клеммы отменено.");
         }
 
         return false; // Возвращаем false, чтобы клик мог обработаться камерой или кнопками приборов

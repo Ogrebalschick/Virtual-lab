@@ -59,13 +59,10 @@ export class ButtonController {
 
     handle(buttonObj) {
         const btnName = buttonObj.name;
-        console.log(`Нажата кнопка: ${btnName}`);
 
         // Обработка кнопки SELECT (Подтверждение выбора)
         if (btnName === this.SELECT_BUTTON_NAME) {
-            // Применяем выбранную волну к активной
             this.activeWaveform = this.selectedWaveform;
-            console.log(`SELECT нажат! Применена форма волны: ${this.activeWaveform}`);
             return;
         }
 
@@ -82,8 +79,7 @@ export class ButtonController {
         // Выбор формы волны (ТОЛЬКО предварительный выбор)
         if (this.WAVEFORM_NAMES.includes(btnName)) {
             this.selectedWaveform = btnName;
-            this.#setActiveButtonInGroup(btnName, this.WAVEFORM_NAMES); // Подсвечиваем выбранную кнопку
-            console.log(`Выбрана (ожидает SELECT): ${btnName}`);
+            this.#setActiveButtonInGroup(btnName, this.WAVEFORM_NAMES);
             return;
         }
 
