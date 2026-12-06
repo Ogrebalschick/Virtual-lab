@@ -166,8 +166,9 @@ export class UIManager {
             return;
         }
         if (act === 'cancel') { this._cancel = true; return; }
-        if (act === 'find-resonance') findResonance(this);
-        else if (act === 'capture') capturePoint(this, 'ручная');
+        // 'find-resonance' убрана по требованию преподавателя — студент ищет резонанс вручную.
+        // Для режима «Заочник» функция findResonance() сохранена в experiments.js.
+        if (act === 'capture') capturePoint(this, 'ручная');
         else if (act === 'take-live') takeLive(this);
         else if (act === 'q1') calcQ1(this);
         else if (act === 'q2') calcQ2(this);

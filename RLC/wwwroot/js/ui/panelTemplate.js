@@ -59,7 +59,6 @@ export function panelTemplate() {
   <section data-panel="exp1" hidden>
     <h3>Резонанс и добротность</h3>
     <div class="ui-actions">
-      <button type="button" class="primary" data-act="find-resonance">Найти резонанс</button>
       <button type="button" data-act="capture">Зафиксировать точку</button>
       <button type="button" data-act="take-live">Взять текущие ${i(L`U_C`, 'U_C')} и ${i(L`\varepsilon_m`, 'εₘ')}</button>
     </div>
