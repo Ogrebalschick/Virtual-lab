@@ -123,8 +123,8 @@ export class App {
         // Автосборка отключена — студент собирает цепь вручную.
         // Для отладки её можно вернуть: await cableManager.setupStandardCircuit();
 
-        // Оверлей пресетов внутренних соединений RLC
-        const presetUI = new CircuitPresetUI(cableManager);
+        // Оверлей пресетов + CH2-переключатель + индикатор динамика
+        const presetUI = new CircuitPresetUI(cableManager, simManager);
         presetUI.mount(document.body);
         window.devices.presetUI = presetUI;
 

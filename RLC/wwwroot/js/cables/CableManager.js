@@ -58,15 +58,25 @@ export class CableManager {
     }
 
     async setCH2Probe(targetName) {
-        const ch2 = this.findTerminal('CH2_INPUT');
+        const ch2    = this.findTerminal('CH2_INPUT');
         const target = this.findTerminal(targetName);
         if (!ch2 || !target) {
             return { ok: false, reason: !ch2 ? 'нет CH2_INPUT' : `нет ${targetName}` };
         }
+
+        // Ищем провод, уже подключённый к CH2_INPUT
         const idx = this.cables.findIndex(c => c.term1 === ch2 || c.term2 === ch2);
-        if (idx !== -1) this.removeCable(idx);
+        if (idx === -1) {
+            // Провод не натянут студентом — не создаём автоматически.
+            // Студент должен сам подключить провод к CH2_INPUT, а потом
+            // пользоваться этой кнопкой для переноса на C/L/R/LC.
+            return { ok: false, reason: 'CH2 не подключён: натяни провод к CH2_INPUT вручную' };
+        }
+
+        // Удаляем старый провод и прокладываем к новой клемме
+        this.removeCable(idx);
         const occupied = this.cables.some(c => c.term1 === target || c.term2 === target);
-        const created = await this.createCableBetween(ch2, target, {
+        const created  = await this.createCableBetween(ch2, target, {
             allow2: occupied,
             offset2: occupied ? new THREE.Vector3(2.2, 3.2, 0) : undefined,
         });
