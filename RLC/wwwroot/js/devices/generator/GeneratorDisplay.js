@@ -9,6 +9,9 @@ export class GeneratorDisplay {
 
         this.texture = new THREE.CanvasTexture(this.canvas);
         this.texture.colorSpace = THREE.SRGBColorSpace;
+        this.texture.generateMipmaps = false;
+        this.texture.minFilter = THREE.LinearFilter;
+        this.texture.magFilter = THREE.LinearFilter;
 
         const screenMesh = model.getObjectByName('Screen');
 

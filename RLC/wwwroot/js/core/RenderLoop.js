@@ -14,6 +14,7 @@
     start() {
         const loop = () => {
             requestAnimationFrame(loop);
+            if (this.scene.contextLost) return;
             try {
                 this.updatables.forEach((u) => u.update?.(0.016));
                 this.scene.controls.update();

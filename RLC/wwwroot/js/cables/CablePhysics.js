@@ -23,16 +23,33 @@ const _n = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _axis = new THREE.Vector3();
 const _q = new THREE.Quaternion();
+const _prevT = new THREE.Vector3();
 
 let sharedMaterial = null;
+function fitCableMap(tex) {
+    const img = tex.image;
+    const maxSize = 512;
+    const w = img?.width || 0;
+    const h = img?.height || 0;
+    if (w <= maxSize && h <= maxSize) return;
+    const scale = maxSize / Math.max(w, h);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    tex.image = canvas;
+    tex.needsUpdate = true;
+    if (typeof img.close === 'function') img.close();
+    else if (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement) img.src = '';
+}
 function getCableMaterial() {
     if (sharedMaterial) return sharedMaterial;
     const loader = new THREE.TextureLoader();
     const path = 'models/textures/';
-    const colorMap = loader.load(path + 'metal_0040_color_1k.jpg');
-    const normalMap = loader.load(path + 'metal_0040_normal_opengl_1k.jpg');
-    const roughnessMap = loader.load(path + 'metal_0040_roughness_1k.jpg');
-    const metalnessMap = loader.load(path + 'metal_0040_metallic_1k.jpg');
+    const colorMap = loader.load(path + 'metal_0040_color_1k.jpg', fitCableMap);
+    const normalMap = loader.load(path + 'metal_0040_normal_opengl_1k.jpg', fitCableMap);
+    const roughnessMap = loader.load(path + 'metal_0040_roughness_1k.jpg', fitCableMap);
+    const metalnessMap = loader.load(path + 'metal_0040_metallic_1k.jpg', fitCableMap);
     for (const tex of [colorMap, normalMap, roughnessMap, metalnessMap]) {
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
@@ -158,19 +175,19 @@ function updateTube(geometry, points, radius, radialSegments) {
         }
     };
 
-    let prevT = _t.clone();
-    writeRing(points[0], prevT, _n);
+    _prevT.copy(_t);
+    writeRing(points[0], _prevT, _n);
     for (let i = 1; i < n; i++) {
         if (i === n - 1) _t.subVectors(points[n - 1], points[n - 2]);
         else _t.subVectors(points[i + 1], points[i - 1]);
-        if (_t.lengthSq() < 1e-10) _t.copy(prevT);
+        if (_t.lengthSq() < 1e-10) _t.copy(_prevT);
         else _t.normalize();
 
-        _axis.crossVectors(prevT, _t);
+        _axis.crossVectors(_prevT, _t);
         const s = _axis.length();
         if (s > 1e-6) {
             _axis.multiplyScalar(1 / s);
-            _q.setFromAxisAngle(_axis, Math.atan2(s, prevT.dot(_t)));
+            _q.setFromAxisAngle(_axis, Math.atan2(s, _prevT.dot(_t)));
             _n.applyQuaternion(_q);
         }
         _n.addScaledVector(_t, -_n.dot(_t));
@@ -180,7 +197,7 @@ function updateTube(geometry, points, radius, radialSegments) {
         }
         _n.normalize();
         writeRing(points[i], _t, _n);
-        prevT.copy(_t);
+        _prevT.copy(_t);
     }
 
     const c0 = n * stride * 3;
@@ -200,22 +217,27 @@ function updateTube(geometry, points, radius, radialSegments) {
     geometry.attributes.position.needsUpdate = true;
     geometry.attributes.normal.needsUpdate = true;
     geometry.computeBoundingSphere();
-    geometry.computeBoundingBox();
 }
 
-function removeFolds(points) {
-    if (points.length < 3) return points;
-    const out = [points[0]];
+function removeFolds(points, out) {
+    let n = 0;
+    if (points.length < 3) {
+        for (let i = 0; i < points.length; i++) out[n++] = points[i];
+        out.length = n;
+        return out;
+    }
+    out[n++] = points[0];
     for (let i = 1; i < points.length - 1; i++) {
-        const prev = out[out.length - 1];
+        const prev = out[n - 1];
         const p = points[i];
         const next = points[i + 1];
         const ax = p.x - prev.x, ay = p.y - prev.y, az = p.z - prev.z;
         const bx = next.x - p.x, by = next.y - p.y, bz = next.z - p.z;
         if (ax * bx + ay * by + az * bz < 0) continue;
-        out.push(p);
+        out[n++] = p;
     }
-    out.push(points[points.length - 1]);
+    out[n++] = points[points.length - 1];
+    out.length = n;
     return out;
 }
 
@@ -254,6 +276,11 @@ export class CablePhysics {
         this._controls = [];
 
         this.visualPoints = Array.from({ length: CABLE_SETTINGS.visualPoints }, () => new THREE.Vector3());
+        this._pool = [];
+        this._poolN = 0;
+        this._curve = [];
+        this._folded = [];
+        this._chaikinPts = [];
         this.geometry = buildTubeGeometry(this.visualPoints.length - 1, this.radialSegments);
         this.mesh = new THREE.Mesh(this.geometry, getCableMaterial());
         this.mesh.castShadow = true;
@@ -346,6 +373,20 @@ export class CablePhysics {
     dispose() {
         this.scene.remove(this.mesh);
         this.geometry.dispose();
+        this.mesh.geometry = null;
+        this.mesh.material = null;
+        this.mesh = null;
+        this.geometry = null;
+    }
+
+    #scratch() {
+        let v = this._pool[this._poolN];
+        if (!v) {
+            v = new THREE.Vector3();
+            this._pool.push(v);
+        }
+        this._poolN++;
+        return v;
     }
 
     #pullToSpan() {
@@ -418,47 +459,56 @@ export class CablePhysics {
     }
 
     #buildVisual() {
+        this._poolN = 0;
         const span = Math.max(this.pinStart.distanceTo(this.pinEnd), 0.5);
         const lead = Math.min(CABLE_SETTINGS.lead, span * 0.2);
         const inset = Math.min(this.endInset, Math.max(0.2, lead * 0.4));
-        const controls = [];
+        const controls = this._curve;
+        controls.length = 0;
 
         if (this.startTargetDir.lengthSq() > 1e-8) {
             this._dir.copy(this.startTargetDir).normalize();
-            controls.push(this.pinStart.clone().addScaledVector(this._dir, -inset));
-            controls.push(this.pinStart.clone().addScaledVector(this._dir, lead * 0.45));
-            controls.push(this.pinStart.clone().addScaledVector(this._dir, lead));
+            controls.push(this.#scratch().copy(this.pinStart).addScaledVector(this._dir, -inset));
+            controls.push(this.#scratch().copy(this.pinStart).addScaledVector(this._dir, lead * 0.45));
+            controls.push(this.#scratch().copy(this.pinStart).addScaledVector(this._dir, lead));
         } else {
-            controls.push(this.pinStart.clone());
+            controls.push(this.#scratch().copy(this.pinStart));
         }
 
         for (let i = 1; i < this.points.length - 1; i++) {
             const p = this.points[i];
             if (p.distanceTo(this.pinStart) < lead * 0.9) continue;
             if (p.distanceTo(this.pinEnd) < lead * 0.9) continue;
-            controls.push(p.clone());
+            controls.push(this.#scratch().copy(p));
         }
 
         if (this.endTargetDir.lengthSq() > 1e-8) {
             this._dir.copy(this.endTargetDir).normalize();
-            controls.push(this.pinEnd.clone().addScaledVector(this._dir, lead));
-            controls.push(this.pinEnd.clone().addScaledVector(this._dir, lead * 0.45));
-            controls.push(this.pinEnd.clone().addScaledVector(this._dir, -inset));
+            controls.push(this.#scratch().copy(this.pinEnd).addScaledVector(this._dir, lead));
+            controls.push(this.#scratch().copy(this.pinEnd).addScaledVector(this._dir, lead * 0.45));
+            controls.push(this.#scratch().copy(this.pinEnd).addScaledVector(this._dir, -inset));
         } else {
-            controls.push(this.pinEnd.clone());
+            controls.push(this.#scratch().copy(this.pinEnd));
         }
 
-        this.#resample(this.#chaikin(removeFolds(controls)), this.visualPoints);
+        this.#resample(this.#chaikin(removeFolds(controls, this._folded)), this.visualPoints);
     }
 
     #chaikin(points) {
-        if (points.length < 3) return points;
-        const out = [points[0]];
-        for (let i = 0; i < points.length - 1; i++) {
-            out.push(points[i].clone().lerp(points[i + 1], 0.25));
-            out.push(points[i].clone().lerp(points[i + 1], 0.75));
+        const out = this._chaikinPts;
+        let n = 0;
+        if (points.length < 3) {
+            for (let i = 0; i < points.length; i++) out[n++] = points[i];
+            out.length = n;
+            return out;
         }
-        out.push(points[points.length - 1]);
+        out[n++] = points[0];
+        for (let i = 0; i < points.length - 1; i++) {
+            out[n++] = this.#scratch().copy(points[i]).lerp(points[i + 1], 0.25);
+            out[n++] = this.#scratch().copy(points[i]).lerp(points[i + 1], 0.75);
+        }
+        out[n++] = points[points.length - 1];
+        out.length = n;
         return out;
     }
 

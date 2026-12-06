@@ -2,7 +2,7 @@
 import { InputRouter } from '../core/InputRouter.js';
 import { RenderLoop } from '../core/RenderLoop.js';
 import { TerminalRegistry } from '../core/TerminalRegistry.js';
-import { ModelLoader } from '../loaders/ModelLoader.js';
+import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js';
 import { RLCBoard } from '../devices/rlc/RLCBoard.js';
 import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js';
@@ -67,20 +67,41 @@ export class App {
             }
         }
 
-        // 5. Боксы коллизий. Только после scale и position: размер берётся из уже стоящей модели.
+        // 5. Стол
+        let tableModel = null;
+        try {
+            tableModel = await loader.load({
+                path: 'models/Table.glb',
+                position: { x: 0, y: -1.5, z: 0 },
+                scale: 1,
+            });
+            tableModel.scale.setScalar(S);
+            tableModel.traverse(c => {
+                if (c.isMesh) {
+                    c.castShadow = false;
+                    c.receiveShadow = true;
+                }
+            });
+            scene.scene.add(tableModel);
+        } catch (err) {
+            console.warn('Стол (Table.glb) не загружен:', err);
+        }
+
+        // 6. Боксы коллизий. Только после scale и position: размер берётся из уже стоящей модели.
         const collisionWorld = new CollisionWorld({ floorY: -1.5, pinIgnoreRadius: 1.6 });
         collisionWorld.addObject(generator.model, 'Генератор');
         collisionWorld.addObject(rlcBoard.model, 'RLC');
         collisionWorld.addObject(oscilloscope.model, 'Осциллограф');
         if (speakerModel) collisionWorld.addObject(speakerModel, 'Динамик');
+        if (tableModel) collisionWorld.addObject(tableModel, 'Стол');
 
-        // 6. Менеджер кабелей
+        // 7. Менеджер кабелей
         const cableManager = new CableManager({
             scene: scene.scene, camera: scene.camera, controls: scene.controls, registry,
             collisionWorld,
         });
 
-        // 7. Селектор клемм
+        // 8. Селектор клемм
         const terminalSelector = new TerminalSelector(
             scene.scene, scene.camera, registry, cableManager
         );
@@ -88,6 +109,8 @@ export class App {
         input.handlers = [cableManager, terminalSelector, generator, rlcBoard, oscilloscope];
 
         const simManager = new SimulationManager(generator, rlcBoard, oscilloscope, cableManager);
+
+        capObjectTextures(scene.scene);
 
         loop.add(cableManager);
         loop.add(simManager);

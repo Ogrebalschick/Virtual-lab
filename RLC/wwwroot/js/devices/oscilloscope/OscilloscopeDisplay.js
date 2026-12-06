@@ -8,6 +8,9 @@ export class OscilloscopeDisplay {
         this.ctx = this.canvas.getContext('2d');
         this.texture = new THREE.CanvasTexture(this.canvas);
         this.texture.colorSpace = THREE.SRGBColorSpace;
+        this.texture.generateMipmaps = false;
+        this.texture.minFilter = THREE.LinearFilter;
+        this.texture.magFilter = THREE.LinearFilter;
         this.isPowered = true;
         this.screenMaterial = null;
 
@@ -98,8 +101,7 @@ export class OscilloscopeDisplay {
             ctx.beginPath();
             ctx.strokeStyle = '#ffff00';
             ctx.lineWidth = 2;
-            ctx.shadowColor = '#ffff00';
-            ctx.shadowBlur = 10;
+            ctx.shadowBlur = 0;
 
             for (let x = 0; x <= w; x++) {
                 const t = (x / w) * periodsToShow * T;
@@ -125,7 +127,7 @@ export class OscilloscopeDisplay {
         if (isCH2Connected) {
             ctx.beginPath();
             ctx.strokeStyle = '#00ffff';
-            ctx.shadowColor = '#00ffff';
+            ctx.shadowBlur = 0;
 
             for (let x = 0; x <= w; x++) {
                 const t = (x / w) * periodsToShow * T;
@@ -138,7 +140,6 @@ export class OscilloscopeDisplay {
             ctx.stroke();
         }
 
-        ctx.shadowBlur = 0;
         ctx.font = '20px monospace';
 
         if (showMeasurements) {

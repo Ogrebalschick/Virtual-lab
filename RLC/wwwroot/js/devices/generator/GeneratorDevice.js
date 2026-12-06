@@ -64,6 +64,17 @@ export class GeneratorDevice {
         textureLoader.load('models/textures/Base_Button_2.jpg', (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             tex.flipY = false;
+            const img = tex.image;
+            if (img && Math.max(img.width || 0, img.height || 0) > 512) {
+                const canvas = document.createElement('canvas');
+                const scale = 512 / Math.max(img.width, img.height);
+                canvas.width = Math.max(1, Math.round(img.width * scale));
+                canvas.height = Math.max(1, Math.round(img.height * scale));
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                tex.image = canvas;
+                tex.needsUpdate = true;
+                if (typeof img.close === 'function') img.close();
+            }
             this.buttons.setActiveTexture(tex);
         });
 
