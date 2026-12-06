@@ -3,9 +3,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const PANEL = 0x1c1f26;
-const FLOOR = 0x23262e;
-const GRID_MAJOR = 0x3c4452;
-const GRID_MINOR = 0x2a303a;
 
 export class SceneSetup {
     constructor() {
@@ -13,7 +10,7 @@ export class SceneSetup {
         this.scene.background = new THREE.Color(PANEL);
 
         this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-        this.camera.position.set(0, 4.5, 11);
+        this.camera.position.set(0, 7, 22);
 
         this.contextLost = false;
         this._envRT = null;
@@ -158,7 +155,7 @@ export class SceneSetup {
     #buildControls() {
         const controls = new OrbitControls(this.camera, this.renderer.domElement);
         controls.enableDamping = true;
-        controls.target.set(0, -0.5, 0);
+        controls.target.set(0, 0, 3);
         controls.maxPolarAngle = Math.PI / 2 - 0.05;
         return controls;
     }
@@ -197,10 +194,10 @@ export class SceneSetup {
 
     #addLights() {
         // заполняющий свет, чтобы корпуса не проваливались в силуэт на тёмном фоне
-        this.scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+        this.scene.add(new THREE.AmbientLight(0xffffff, 1.1));
         this.scene.add(new THREE.HemisphereLight(0xd8dee8, 0x1c1f26, 0.45));
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
         dirLight.position.set(4, 9, 6);
         dirLight.castShadow = true;
         dirLight.shadow.mapSize.set(1024, 1024);
@@ -209,27 +206,55 @@ export class SceneSetup {
         dirLight.shadow.normalBias = 0.02;
         const cam = dirLight.shadow.camera;
         cam.near = 1;
-        cam.far = 22;
-        cam.left = -7;
-        cam.right = 7;
-        cam.top = 7;
-        cam.bottom = -7;
+        cam.far = 60;
+        cam.left = -30;
+        cam.right = 30;
+        cam.top = 20;
+        cam.bottom = -15;
         this.scene.add(dirLight);
+
+        // второй заполняющий свет — убирает жёсткие тени с тыльных сторон приборов
+        const fillLight = new THREE.DirectionalLight(0xd0d8f0, 0.5);
+        fillLight.position.set(-5, 7, -8);
+        fillLight.castShadow = false;
+        this.scene.add(fillLight);
     }
 
     #addFloorAndGrid() {
+        // Пол — тёмный матовый, без сетки
         const floor = new THREE.Mesh(
-            new THREE.PlaneGeometry(100, 100),
-            new THREE.MeshStandardMaterial({ color: FLOOR, roughness: 0.96, metalness: 0 })
+            new THREE.PlaneGeometry(200, 200),
+            new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.95, metalness: 0 })
         );
         floor.rotation.x = -Math.PI / 2;
         floor.position.y = -1.5;
         floor.receiveShadow = true;
         this.scene.add(floor);
 
-        const gridHelper = new THREE.GridHelper(100, 100, GRID_MAJOR, GRID_MINOR);
-        gridHelper.position.y = -1.49;
-        this.scene.add(gridHelper);
+        const wallMat = new THREE.MeshStandardMaterial({
+            color: 0x252830,
+            roughness: 0.9,
+            metalness: 0,
+            side: THREE.FrontSide,
+        });
+
+        // Задняя стена (за осциллографом/приборами)
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(200, 50), wallMat);
+        backWall.position.set(0, 23.5, -30);
+        // нормаль PlaneGeometry смотрит по +z — стена правильно видна наблюдателю с z > -30
+        this.scene.add(backWall);
+
+        // Левая стена
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(100, 50), wallMat);
+        leftWall.rotation.y = Math.PI / 2;   // нормаль теперь смотрит по +x (к центру)
+        leftWall.position.set(-55, 23.5, 0);
+        this.scene.add(leftWall);
+
+        // Правая стена
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(100, 50), wallMat);
+        rightWall.rotation.y = -Math.PI / 2; // нормаль смотрит по -x (к центру)
+        rightWall.position.set(55, 23.5, 0);
+        this.scene.add(rightWall);
     }
 
     #onResize() {
