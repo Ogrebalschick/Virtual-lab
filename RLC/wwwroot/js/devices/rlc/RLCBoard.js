@@ -158,4 +158,34 @@ export class RLCBoard {
         this.knobs.end();
         document.body.style.cursor = 'default';
     }
+
+    onWheel(event, raycaster, mouse) {
+        if (!this.model) return false;
+
+        raycaster.setFromCamera(mouse, this.camera);
+        const intersects = raycaster.intersectObject(this.model, true);
+        if (intersects.length === 0) return false;
+
+        // Shift+колёсико — грубая настройка, обычное — точная
+        const step  = event.shiftKey ? 50 : 5;
+        const delta = event.deltaY > 0 ? step : -step;
+
+        this.rLocked = false;
+        this.state.R = Math.min(1000, Math.max(10, this.state.R + delta));
+
+        // Синхронизируем визуальный угол ручки с новым значением R
+        this._syncKnobRotation();
+
+        return true;
+    }
+
+    // Поворачивает 3D-ручку в положение, соответствующее текущему state.R
+    _syncKnobRotation() {
+        if (!this.rKnob) return;
+        const norm     = (this.state.R - 10) / 990;          // 0..1
+        const minDeg   = this.knobs.minAngleDeg ?? -140;
+        const maxDeg   = this.knobs.maxAngleDeg ??  145;
+        const angleDeg = minDeg + norm * (maxDeg - minDeg);
+        this.rKnob.rotation.z = THREE.MathUtils.degToRad(angleDeg);
+    }
 }

@@ -34,5 +34,14 @@
         window.addEventListener('pointerup', () => {
             this.handlers.forEach((h) => h.onPointerUp?.());
         });
+
+        // Колёсико мыши — диспатчим в обработчики (например, RLCBoard меняет R)
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            this.scene.updateMouse(e);
+            for (const h of this.handlers) {
+                if (h.onWheel?.(e, this.scene.raycaster, this.scene.mouse)) return;
+            }
+        }, { passive: false });
     }
 }
