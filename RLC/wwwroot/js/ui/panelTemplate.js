@@ -8,7 +8,6 @@ export function panelTemplate() {
 <header>
   <div><strong>Лабораторная №25</strong><span>Последовательный RLC-контур</span></div>
   <div class="ui-actions">
-    <button type="button" class="ghost is-allowed" data-act="collapse">Свернуть</button>
     <button type="button" class="is-allowed js-cancel" data-act="cancel">Стоп</button>
   </div>
 </header>

@@ -35,13 +35,25 @@ export class UIManager {
     mount(parent = document.body) {
         this.unmount();
         this.injectCss();
+
+        // Панель (скрыта по умолчанию — без класса .visible)
         this.root = document.createElement('aside');
         this.root.id = 'ui-panel';
         this.root.innerHTML = panelTemplate();
         parent.appendChild(this.root);
+
         this.printRoot = document.createElement('div');
         this.printRoot.id = 'lab-print';
         parent.appendChild(this.printRoot);
+
+        // Кнопка «?» — открывает/закрывает панель
+        this._helpBtn = document.createElement('button');
+        this._helpBtn.id = 'help-toggle-btn';
+        this._helpBtn.textContent = '?';
+        this._helpBtn.title = 'Справка / Инструкция (?)';
+        this._helpBtn.addEventListener('click', () => this.togglePanel());
+        parent.appendChild(this._helpBtn);
+
         this.cacheNodes();
         this.bind();
         restore(this);
@@ -60,12 +72,24 @@ export class UIManager {
             });
     }
 
+    togglePanel() {
+        const isVisible = this.root.classList.toggle('visible');
+        if (this._helpBtn) {
+            this._helpBtn.textContent = isVisible ? '×' : '?';
+            this._helpBtn.classList.toggle('is-open', isVisible);
+            this._helpBtn.title = isVisible ? 'Закрыть панель' : 'Справка / Инструкция (?)';
+        }
+        if (isVisible) this.switchTab(this._savedTab || 'guide');
+    }
+
     unmount() {
         window.clearInterval(this._timer);
         this.charts.C?.destroy();
         this.charts.LC?.destroy();
         document.getElementById('ui-panel')?.remove();
         document.getElementById('lab-print')?.remove();
+        document.getElementById('help-toggle-btn')?.remove();
+        this._helpBtn = null;
     }
 
     injectCss() {
@@ -161,8 +185,9 @@ export class UIManager {
 
     onAction(act, btn) {
         if (act === 'collapse') {
-            this.root.classList.toggle('is-collapsed');
-            btn.textContent = this.root.classList.contains('is-collapsed') ? 'Открыть' : 'Свернуть';
+            // «Свернуть» теперь закрывает панель полностью (кнопка «?» откроет обратно).
+            // Раньше здесь менялся текст на «Открыть» — эта кнопка удалена по требованию преподавателя.
+            this.togglePanel();
             return;
         }
         if (act === 'cancel') { this._cancel = true; return; }
