@@ -12,6 +12,7 @@ import { STATIC_MODELS } from '../config/models.js';
 import { resolveSnap } from '../config/snapPresets.js';
 import { CollisionWorld } from '../cables/CollisionWorld.js';
 import { SimulationManager } from './SimulationManager.js';
+import { CircuitPresetUI } from '../ui/CircuitPresetUI.js';
 
 export class App {
     async boot() {
@@ -118,7 +119,14 @@ export class App {
 
         document.body.appendChild(scene.canvas);
         window.devices = { generator, rlcBoard, cableManager, oscilloscope, simManager, collisionWorld };
-        await cableManager.setupStandardCircuit();
+
+        // Автосборка отключена — студент собирает цепь вручную.
+        // Для отладки её можно вернуть: await cableManager.setupStandardCircuit();
+
+        // Оверлей пресетов внутренних соединений RLC
+        const presetUI = new CircuitPresetUI(cableManager);
+        presetUI.mount(document.body);
+        window.devices.presetUI = presetUI;
 
         try {
             const { UIManager } = await import('../ui/UIManager.js');
