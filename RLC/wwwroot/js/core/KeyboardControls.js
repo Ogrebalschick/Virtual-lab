@@ -21,6 +21,11 @@ const DIRECTIONS = {
     Space: 'up',
 };
 
+const WALK_CODES = new Set([
+    'KeyW', 'KeyA', 'KeyS', 'KeyD',
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+]);
+
 // В режиме «мышь и клавиатура» камера ходит от первого лица.
 // Левая кнопка крутит взгляд на месте, орбита вокруг стенда при этом выключена.
 export class KeyboardControls {
@@ -32,10 +37,12 @@ export class KeyboardControls {
 
         this._dirs = new Set();
         this._last = performance.now();
+        this._mouseLook = false;
         this._looking = false;
         this._overCanvas = false;
         this._lockSuppressed = false;
         this._lockPending = false;
+        this._lockDenied = false;
         this._dropLookSample = false;
         this._lastX = 0;
         this._lastY = 0;
@@ -62,6 +69,7 @@ export class KeyboardControls {
         this._onRelease = () => {
             this.#release();
             this.#endLook();
+            this.#exitMouseLook();
         };
         this._onVisibility = () => {
             if (document.hidden) this._onRelease();
@@ -90,7 +98,7 @@ export class KeyboardControls {
         window.addEventListener('keyup', this._onKeyUp);
         window.addEventListener('blur', this._onRelease);
         document.addEventListener('visibilitychange', this._onVisibility);
-        window.addEventListener('pointerdown', this._onPointerDown);
+        window.addEventListener('pointerdown', this._onPointerDown, true);
         window.addEventListener('pointermove', this._onPointerMove);
         window.addEventListener('pointerup', this._onPointerUp);
         document.addEventListener('pointerlockchange', this._onPointerLock);
@@ -151,9 +159,11 @@ export class KeyboardControls {
         this.controls.maxPolarAngle = Math.PI - 0.001;
         this.#readAngles();
         this.#placeTarget(LOOK_DISTANCE);
+        this.#enterMouseLook();
     }
 
     #exitFly() {
+        this.#exitMouseLook();
         this.#endLook();
         const controls = this.controls;
         controls.enableRotate = this._orbit.enableRotate;
@@ -170,6 +180,12 @@ export class KeyboardControls {
 
     #onPointerDown(event) {
         if (!this.enabled || !this.controls.enabled) return;
+        if (event.button === 0 && this._mouseLook) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.#exitMouseLook();
+            return;
+        }
         if (event.button !== 2 || event.rlcHandled) return;
         if (event.target !== this.controls.domElement) return;
         this._looking = true;
@@ -188,17 +204,16 @@ export class KeyboardControls {
         const canvas = this.controls.domElement;
         if (event.target === canvas) this._overCanvas = true;
         const locked = document.pointerLockElement === canvas;
-        const keySteer = this._dirs.size > 0 && (locked || event.target === canvas);
-        if (keySteer) this.#syncPointerLock();
-        if (!this._looking && !keySteer) return;
+        const freeLook = this._mouseLook && (locked || event.target === canvas || this._overCanvas);
+        if (!this._looking && !freeLook) return;
         if (this._dropLookSample) {
             this._dropLookSample = false;
             this._lastX = event.clientX;
             this._lastY = event.clientY;
             return;
         }
-        const dx = keySteer ? -(event.movementX || 0) : event.clientX - this._lastX;
-        const dy = keySteer ? -(event.movementY || 0) : event.clientY - this._lastY;
+        const dx = freeLook ? -(event.movementX || 0) : event.clientX - this._lastX;
+        const dy = freeLook ? -(event.movementY || 0) : event.clientY - this._lastY;
         this._lastX = event.clientX;
         this._lastY = event.clientY;
         this.#turn(dx, dy);
@@ -215,27 +230,60 @@ export class KeyboardControls {
         this.#applyLook();
     }
 
+    #enterMouseLook(fromGesture = false) {
+        this._mouseLook = true;
+        this._lockSuppressed = false;
+        if (fromGesture) this._lockDenied = false;
+        this.#applyCursor();
+        if (fromGesture) this.#requestLock();
+    }
+
+    #exitMouseLook() {
+        if (!this._mouseLook && document.pointerLockElement !== this.controls.domElement) return;
+        this._mouseLook = false;
+        this._lockSuppressed = true;
+        const canvas = this.controls.domElement;
+        if (document.pointerLockElement === canvas) document.exitPointerLock();
+        this.#applyCursor();
+    }
+
+    #applyCursor() {
+        const canvas = this.controls.domElement;
+        if (this._looking) return;
+        canvas.style.cursor = this.enabled && this._mouseLook ? 'none' : '';
+    }
+
     #syncPointerLock() {
         const canvas = this.controls.domElement;
-        if (this._dirs.size === 0 || !this.enabled || !this.controls.enabled) {
-            this._lockSuppressed = false;
+        const want = this.enabled && this.controls.enabled && this._mouseLook && !this._lockSuppressed;
+        if (!want) {
             if (document.pointerLockElement === canvas) document.exitPointerLock();
             return;
         }
-        // Esc снимает захват, пока клавиша хода ещё зажата. Повторно не захватываем.
-        if (this._lockSuppressed || document.pointerLockElement === canvas || !this._overCanvas || this._lockPending) return;
+        if (document.pointerLockElement === canvas || this._lockPending || this._lockDenied) return;
+        this.#requestLock();
+    }
+
+    #requestLock() {
+        const canvas = this.controls.domElement;
+        if (!this.enabled || !this._mouseLook || this._lockSuppressed || this._lockPending) return;
+        if (document.pointerLockElement === canvas) return;
         this._lockPending = true;
         const request = canvas.requestPointerLock?.();
-        Promise.resolve(request).finally(() => { this._lockPending = false; });
+        Promise.resolve(request).catch(() => { this._lockDenied = true; }).finally(() => { this._lockPending = false; });
     }
 
     #onPointerLock() {
         const canvas = this.controls.domElement;
         if (document.pointerLockElement === canvas) {
             this._dropLookSample = true;
+            this.#applyCursor();
             return;
         }
-        if (this._dirs.size > 0) this._lockSuppressed = true;
+        if (!this._mouseLook) return;
+        this._mouseLook = false;
+        this._lockSuppressed = true;
+        this.#applyCursor();
     }
 
     #onPointerUp(event) {
@@ -297,9 +345,11 @@ export class KeyboardControls {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (this.#isTyping(event)) return;
 
+        if (WALK_CODES.has(event.code)) this.#enterMouseLook(true);
+
         if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
             this._dirs.add('down');
-            this.#syncPointerLock();
+            if (this._mouseLook) this.#syncPointerLock();
             return;
         }
 
@@ -307,7 +357,7 @@ export class KeyboardControls {
         if (!dir) return;
         this._dirs.add(dir);
         event.preventDefault();
-        this.#syncPointerLock();
+        if (this._mouseLook) this.#syncPointerLock();
     }
 
     #onKeyUp(event) {
