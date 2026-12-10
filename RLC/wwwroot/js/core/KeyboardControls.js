@@ -192,7 +192,7 @@ export class KeyboardControls {
         if (keySteer) this.#syncPointerLock();
         if (!this._looking && !keySteer) return;
         const dx = keySteer ? -(event.movementX || 0) : event.clientX - this._lastX;
-        const dy = keySteer ? (event.movementY || 0) : event.clientY - this._lastY;
+        const dy = keySteer ? -(event.movementY || 0) : event.clientY - this._lastY;
         this._lastX = event.clientX;
         this._lastY = event.clientY;
         this.#turn(dx, dy);
