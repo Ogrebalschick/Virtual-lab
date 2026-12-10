@@ -228,10 +228,11 @@ export class SceneSetup {
     }
 
     #addFloorAndGrid() {
-        // Пол — чуть темнее стен, отличается
+        // Светло-серый линолеум с плиткой, холоднее бежевых стен.
         const floorMat = new THREE.MeshStandardMaterial({
-            color: 0xD4C8B0,
-            roughness: 0.95,
+            map: this.#universityFloorTexture(),
+            color: 0xffffff,
+            roughness: 0.92,
             metalness: 0,
         });
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(820, 820), floorMat);
@@ -275,6 +276,38 @@ export class SceneSetup {
         ceiling.rotation.x = Math.PI / 2;
         ceiling.position.y = 158.5;
         this.scene.add(ceiling);
+    }
+
+    #universityFloorTexture() {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#c5c7c0';
+        ctx.fillRect(0, 0, size, size);
+
+        const pixels = ctx.getImageData(0, 0, size, size);
+        const data = pixels.data;
+        for (let i = 0; i < data.length; i += 4) {
+            const grain = (Math.random() - 0.5) * 16;
+            data[i] = Math.max(0, Math.min(255, data[i] + grain));
+            data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + grain));
+            data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + grain * 0.8));
+        }
+        ctx.putImageData(pixels, 0, 0);
+
+        ctx.strokeStyle = '#9ea198';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, size - 8, size - 8);
+
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.anisotropy = 8;
+        texture.repeat.set(40, 40);
+        return texture;
     }
 
     #onResize() {

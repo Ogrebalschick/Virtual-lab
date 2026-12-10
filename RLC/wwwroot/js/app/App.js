@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import { SceneSetup } from '../core/SceneSetup.js?v=10';
+import { SceneSetup } from '../core/SceneSetup.js?v=11';
 import { InputRouter } from '../core/InputRouter.js?v=6';
 import { RenderLoop } from '../core/RenderLoop.js';
 import { KeyboardControls } from '../core/KeyboardControls.js?v=10';
