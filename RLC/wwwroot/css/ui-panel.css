@@ -187,9 +187,10 @@
 
     #ui-panel .ui-tabs {
         display: flex;
-        gap: 4px;
-        padding: 0 8px;
-        overflow-x: auto;
+        flex-wrap: wrap;
+        gap: 0 2px;
+        padding: 0 8px 2px;
+        overflow: visible;
     }
 
         #ui-panel .ui-tabs button {
@@ -205,6 +206,11 @@
             #ui-panel .ui-tabs button[aria-selected="true"] {
                 color: var(--text);
                 border-bottom-color: var(--cyan);
+            }
+
+            /* Шестая вкладка не влезает в ряд — всегда на следующей строке, слева. */
+            #ui-panel .ui-tabs .ui-tab-settings {
+                flex-basis: 100%;
             }
 
     #ui-panel .ui-scroll {
@@ -364,6 +370,57 @@
     #ui-panel pre {
         white-space: pre-wrap;
         font: 11px/1.35 ui-monospace, monospace;
+    }
+
+    #ui-panel .ui-modes {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    #ui-panel .ui-mode {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+        align-items: start;
+        margin: 0;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: var(--text);
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    #ui-panel .ui-mode:has(input:checked) {
+        border-color: rgba(92, 225, 255, 0.55);
+        background: rgba(92, 225, 255, 0.06);
+    }
+
+    #ui-panel .ui-mode input {
+        width: 16px;
+        height: 16px;
+        margin: 3px 0 0;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        box-shadow: none;
+        accent-color: var(--cyan);
+        cursor: pointer;
+    }
+
+    #ui-panel .ui-mode strong {
+        display: block;
+        margin-bottom: 2px;
+    }
+
+    #ui-panel .ui-mode .ui-help {
+        display: block;
+    }
+
+    #ui-panel .ui-mode ul {
+        margin: 6px 0 0;
     }
 
     #ui-panel .ui-check {

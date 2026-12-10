@@ -2,18 +2,22 @@
 import { formatHz, formatOhm, formatV, inputNum, num } from './format.js';
 import { f0Of, qTheory, speakerLinks } from './analysis.js';
 import { ensureKatexCss, html, renderMath } from './katexView.js';
-import { panelTemplate } from './panelTemplate.js';
+import { panelTemplate } from './panelTemplate.js?v=3';
 import { capturePoint, deletePoint, exportCsv, persist, printReport, renderPoints, resetJournal, restore } from './journal.js';
 import { clearSaved, curvesFor, drawChart, ensureChart, renderSweepTable, saveSweep, updateCompare } from './charts.js';
 import { applyLC, assemble, calcQ1, calcQ2, findResonance, powerOn, setProbe, setR, sweep, takeLive, useDfHint } from './experiments.js';
 
+const CONTROL_MODE_KEY = 'rlc-control-mode';
+
 export class UIManager {
-    constructor({ generator, rlcBoard, oscilloscope, cableManager, simManager }) {
+    constructor({ generator, rlcBoard, oscilloscope, cableManager, simManager, keyboard = null }) {
         this.generator = generator;
         this.rlc = rlcBoard;
         this.scope = oscilloscope;
         this.cableManager = cableManager;
         this.sim = simManager;
+        this.keyboard = keyboard;
+        this.controlMode = 'fly';
         this.savedSweeps = [];
         this.latest = { C: null, LC: null };
         this.points = [];
@@ -57,6 +61,7 @@ export class UIManager {
         this.cacheNodes();
         this.bind();
         restore(this);
+        this.setControlMode(this.#readControlMode(), false);
         this.nodes.l.value = inputNum(this.rlc.state.L * 1e3, 3);
         this.nodes.c.value = inputNum(this.rlc.state.C * 1e6, 4);
         this.switchTab(this._savedTab || 'guide');
@@ -97,7 +102,7 @@ export class UIManager {
         if (document.querySelector('link[data-rlc-ui]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = 'css/ui-panel.css';
+        link.href = 'css/ui-panel.css?v=3';
         link.dataset.rlcUi = '1';
         document.head.appendChild(link);
     }
@@ -169,6 +174,7 @@ export class UIManager {
         this.root.addEventListener('wheel', (event) => event.stopPropagation(), { capture: true });
         this.root.addEventListener('change', (event) => {
             if (event.target === this.nodes.l || event.target === this.nodes.c) applyLC(this);
+            if (event.target.name === 'control-mode') this.setControlMode(event.target.value);
             if (event.target.classList.contains('js-phase')) {
                 this.showPhase = event.target.checked;
                 this.root.querySelectorAll('.js-phase').forEach((el) => { el.checked = this.showPhase; });
@@ -212,6 +218,25 @@ export class UIManager {
         else if (act === 'print') printReport(this);
         else if (act === 'reset-journal') resetJournal(this);
         else if (act.startsWith('del-point')) deletePoint(this, Number(btn.dataset.i));
+    }
+
+    setControlMode(mode, save = true) {
+        const next = mode === 'mouse' ? 'mouse' : 'fly';
+        this.controlMode = next;
+        this.keyboard?.setEnabled(next === 'fly');
+        this.root?.querySelectorAll('input[name="control-mode"]').forEach((el) => {
+            el.checked = el.value === next;
+        });
+        if (!save) return;
+        try { localStorage.setItem(CONTROL_MODE_KEY, next); } catch { /* настройка необязательна */ }
+    }
+
+    #readControlMode() {
+        try {
+            const saved = localStorage.getItem(CONTROL_MODE_KEY);
+            if (saved === 'mouse' || saved === 'fly') return saved;
+        } catch { /* хранилище недоступно */ }
+        return 'fly';
     }
 
     switchTab(id) {

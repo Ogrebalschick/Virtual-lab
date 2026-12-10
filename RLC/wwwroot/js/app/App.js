@@ -183,8 +183,8 @@ export class App {
         window.devices.presetUI = presetUI;
 
         try {
-            const { UIManager } = await import('../ui/UIManager.js');
-            const ui = new UIManager({ generator, rlcBoard, oscilloscope, cableManager, simManager });
+            const { UIManager } = await import('../ui/UIManager.js?v=3');
+            const ui = new UIManager({ generator, rlcBoard, oscilloscope, cableManager, simManager, keyboard });
             ui.mount(document.body);
             window.devices.ui = ui;
         } catch (err) {

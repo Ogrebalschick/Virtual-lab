@@ -35,6 +35,7 @@ export function panelTemplate() {
   <button type="button" class="is-allowed" data-tab="exp2">Опыт 2</button>
   <button type="button" class="is-allowed" data-tab="exp3">Опыт 3</button>
   <button type="button" class="is-allowed" data-tab="remote">Заочник</button>
+  <button type="button" class="is-allowed ui-tab-settings" data-tab="settings">Настройки</button>
 </nav>
 <div class="ui-scroll">
   <p id="lab-status" class="ui-note"></p>
@@ -159,6 +160,37 @@ export function panelTemplate() {
       <button type="button" data-act="reset-journal">Сбросить журнал</button>
     </div>
     <details><summary>Какие провода сейчас в сцене</summary><pre id="lab-wires"></pre></details>
+  </section>
+  <section data-panel="settings" hidden>
+    <h3>Управление</h3>
+    <p class="ui-help">Как двигать камеру. Ручки приборов, клеммы и провода нажимаются одинаково в обоих вариантах. Выбор запоминается в этом браузере.</p>
+    <div class="ui-modes">
+      <label class="ui-mode">
+        <input type="radio" name="control-mode" value="mouse" />
+        <span>
+          <strong>Только мышь</strong>
+          <span class="ui-help">Обзор как до клавиатуры: сцену двигает только мышь.</span>
+          <ul>
+            <li>Левая кнопка и движение курсора вращают камеру вокруг стенда.</li>
+            <li>Колёсико приближает и отдаляет вид.</li>
+            <li>Правая кнопка сдвигает обзор в сторону. Правый клик по проводу снимает этот провод.</li>
+          </ul>
+        </span>
+      </label>
+      <label class="ui-mode">
+        <input type="radio" name="control-mode" value="fly" checked />
+        <span>
+          <strong>Мышь и клавиатура</strong>
+          <span class="ui-help">Мышь по-прежнему крутит и приближает обзор. Клавиши переносят камеру, не меняя поворот. Несколько клавиш можно держать вместе.</span>
+          <ul>
+            <li>Левая кнопка вращает обзор, колёсико меняет масштаб, правая кнопка сдвигает обзор.</li>
+            <li>W, A, S, D и стрелки шагают по полу: вперёд, влево, назад и вправо относительно взгляда.</li>
+            <li>Пробел поднимает камеру, Shift опускает. Это всегда вертикаль комнаты, даже если взгляд направлен в сторону.</li>
+            <li>Пока тянете ручку, штекер или провод, клавиши камеру не двигают. В полях ввода буквы и пробел печатаются как обычно.</li>
+          </ul>
+        </span>
+      </label>
+    </div>
   </section>
 </div>`;
 }

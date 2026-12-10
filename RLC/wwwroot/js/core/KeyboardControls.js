@@ -23,6 +23,7 @@ export class KeyboardControls {
         this.camera = camera;
         this.controls = controls;
         this.speed = SPEED;
+        this.enabled = true;
 
         this._dirs = new Set();
         this._last = performance.now();
@@ -50,7 +51,7 @@ export class KeyboardControls {
         const dt = Math.min((now - this._last) / 1000, MAX_DT);
         this._last = now;
 
-        if (!this.controls.enabled || this._dirs.size === 0) return;
+        if (!this.enabled || !this.controls.enabled || this._dirs.size === 0) return;
 
         let x = 0;
         let y = 0;
@@ -115,7 +116,13 @@ export class KeyboardControls {
         this.controls.target.y += oy;
     }
 
+    setEnabled(value) {
+        this.enabled = Boolean(value);
+        if (!this.enabled) this.#release();
+    }
+
     #onKeyDown(event) {
+        if (!this.enabled) return;
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (this.#isTyping(event)) return;
 
@@ -147,6 +154,9 @@ export class KeyboardControls {
         const el = event.target;
         if (!(el instanceof HTMLElement)) return false;
         if (el.isContentEditable) return true;
-        return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT';
+        if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+        if (el.tagName !== 'INPUT') return false;
+        const type = (el.getAttribute('type') || 'text').toLowerCase();
+        return type !== 'radio' && type !== 'checkbox' && type !== 'button' && type !== 'range';
     }
 }
