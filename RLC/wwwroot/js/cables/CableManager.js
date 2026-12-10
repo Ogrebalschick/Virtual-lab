@@ -206,57 +206,7 @@ export class CableManager {
         c.cable.endTargetDir.set(0, 0, 1).applyQuaternion(c.plug2.quaternion).negate();
     }
 
-    // ─── Пресеты внутренних соединений платы RLC ──────────────────────────────
-    // Подключают только перемычки между C/L/R на плате.
-    // Генератор, динамик, осциллограф студент подключает сам.
-
-    async setupCircuitPreset(mode) {
-        this.clearAll();
-        const t = (name) => this.findTerminal(name);
-
-        const presets = {
-            'CLR': [
-                ['Input_Red_Clemma',   'C_Red_Clemma'],
-                ['Input_Black_Clemma', 'Output_Black_Clemma'],
-                ['C_Black_Clemma',     'L_Red_Clemma'],
-                ['L_Black_Clemma',     'R_Red_Clemma'],
-                ['R_Black_Clemma',     'Output_Red_Clemma'],
-            ],
-            'CL': [
-                ['Input_Red_Clemma',   'C_Red_Clemma'],
-                ['Input_Black_Clemma', 'Output_Black_Clemma'],
-                ['C_Black_Clemma',     'L_Red_Clemma'],
-                ['L_Black_Clemma',     'Output_Red_Clemma'],
-            ],
-            'CR': [
-                ['Input_Red_Clemma',   'C_Red_Clemma'],
-                ['Input_Black_Clemma', 'Output_Black_Clemma'],
-                ['C_Black_Clemma',     'R_Red_Clemma'],
-                ['R_Black_Clemma',     'Output_Red_Clemma'],
-            ],
-            'LR': [
-                ['Input_Red_Clemma',   'L_Red_Clemma'],
-                ['Input_Black_Clemma', 'Output_Black_Clemma'],
-                ['L_Black_Clemma',     'R_Red_Clemma'],
-                ['R_Black_Clemma',     'Output_Red_Clemma'],
-            ],
-        };
-
-        const pairs = presets[mode];
-        if (!pairs) { console.warn('setupCircuitPreset: неизвестный пресет:', mode); return; }
-        for (const [a, b] of pairs) {
-            const tA = t(a);
-            const tB = t(b);
-            if (!tA || !tB) {
-                console.warn(`setupCircuitPreset: клемма не найдена — "${a}" или "${b}"`);
-                continue;
-            }
-            await this.createCableBetween(tA, tB);
-        }
-        this.settleAll();
-    }
-
-    // Произвольный порядок активных компонентов (используется в задаче #10 — ComponentRail)
+    // Произвольный порядок активных компонентов (задача #10 — ComponentRail)
     async setupCircuitPresetOrdered(components) {
         this.clearAll();
         const t = (name) => this.findTerminal(name);

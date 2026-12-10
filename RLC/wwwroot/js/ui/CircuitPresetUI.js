@@ -1,11 +1,9 @@
 /**
  * CircuitPresetUI
- * Три нижних оверлея:
- *   • Нижний   (bottom: 20px)  — пресеты внутренних соединений платы RLC.
- *   • Средний  (bottom: 70px)  — переключение CH2 щупа + индикатор динамика.
- *   • Верхний  (bottom: 120px) — ComponentRail: DnD-дорожка порядка C/L/R.
+ * Два нижних оверлея (пресеты CLR/CL/CR/LR убраны):
+ *   • Нижний  (bottom: 20px) — переключение CH2 щупа + индикатор динамика.
+ *   • Верхний (bottom: 70px) — ComponentRail: DnD-дорожка порядка C/L/R.
  *
- * Студент сам подключает провода к генератору, динамику и осциллографу.
  * setCH2Probe() только ПЕРЕМЕЩАЕТ существующий CH2-провод, не создаёт новый.
  *
  * Используется в App.js:
@@ -22,17 +20,14 @@ export class CircuitPresetUI {
         this.sim = simManager;
         this._activePreset  = null;
         this._activeCh2     = null;
-        this._panel         = null;
         this._ch2Panel      = null;
         this._ch2Label      = null;
         this._ch2Btns       = {};
         this._spkBadge      = null;
         this._spkTimer      = 0;
-        this._presetBtns    = {};
     }
 
     mount(parent = document.body) {
-        this._mountPresetRow(parent);
         this._mountCh2Row(parent);
         // Верхняя дорожка компонентов (DnD порядок C/L/R)
         this._railUI = new ComponentRail(this.cm, this);
@@ -43,52 +38,16 @@ export class CircuitPresetUI {
 
     unmount() {
         window.clearInterval(this._spkTimer);
-        this._panel?.remove();
         this._ch2Panel?.remove();
         this._railUI?.unmount();
     }
 
-    // ─── Нижний ряд: пресеты схемы ───────────────────────────────────────────
-
-    _mountPresetRow(parent) {
-        const panel = document.createElement('div');
-        panel.id = 'circuit-preset-panel';
-        panel.style.cssText = this._rowStyle('20px');
-
-        const label = this._makeSpan('Схема:', '#93a0b4');
-        panel.appendChild(label);
-
-        const PRESETS = ['CLR', 'CL', 'CR', 'LR'];
-        PRESETS.forEach(mode => {
-            const btn = this._makeButton(mode, '#e7eef8', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.18)');
-            btn.addEventListener('click', async () => {
-                this._setActivePreset(mode);
-                await this.cm.setupCircuitPreset(mode);
-            });
-            this._presetBtns[mode] = btn;
-            panel.appendChild(btn);
-        });
-
-        panel.appendChild(this._makeSep());
-
-        const clearBtn = this._makeButton('Очистить', '#ff8d8d', 'rgba(255,141,141,0.08)', 'rgba(255,141,141,0.2)');
-        clearBtn.addEventListener('click', () => {
-            this._setActivePreset(null);
-            this._setActiveCh2(null);
-            this.cm.clearAll();
-        });
-        panel.appendChild(clearBtn);
-
-        this._panel = panel;
-        parent.appendChild(panel);
-    }
-
-    // ─── Верхний ряд: переключение CH2 + индикатор динамика ──────────────────
+    // ─── Нижний ряд: переключение CH2 + индикатор динамика ───────────────────
 
     _mountCh2Row(parent) {
         const panel = document.createElement('div');
         panel.id = 'circuit-ch2-panel';
-        panel.style.cssText = this._rowStyle('70px');
+        panel.style.cssText = this._rowStyle('20px');
 
         // Метка CH2 — она же показывает предупреждение если провод не натянут
         this._ch2Label = this._makeSpan('CH2:', '#93a0b4');
@@ -152,15 +111,9 @@ export class CircuitPresetUI {
 
     // ─── Вспомогательные методы ───────────────────────────────────────────────
 
-    // Подсветить активный пресет (вызывается и снаружи — из ComponentRail)
+    // Вызывается из ComponentRail. Кнопок пресетов больше нет — подсветки нет.
     _setActivePreset(mode) {
         this._activePreset = mode;
-        Object.entries(this._presetBtns).forEach(([key, btn]) => {
-            const active = key === mode;
-            btn.style.background  = active ? 'rgba(255,193,77,0.22)' : 'rgba(255,255,255,0.08)';
-            btn.style.borderColor = active ? 'rgba(255,193,77,0.6)'  : 'rgba(255,255,255,0.18)';
-            btn.style.color       = active ? '#ffc14d'               : '#e7eef8';
-        });
     }
 
     _setActiveCh2(label) {
@@ -258,14 +211,13 @@ export class CircuitPresetUI {
  *   • Менять порядок компонентов перетаскиванием (C→L→R, L→C→R и т.д.)
  *   • Двойным кликом отключать компонент из цепи (режимы CL, CR, LR)
  *
- * При каждом изменении порядка/состава автоматически вызывает
- * `cableManager.setupCircuitPresetOrdered(active)` и снимает подсветку
- * с кнопок-пресетов (т.к. теперь активен кастомный порядок).
+ * При каждом изменении порядка/состава вызывает
+ * `cableManager.setupCircuitPresetOrdered(active)`.
  */
 export class ComponentRail {
     /**
      * @param {object} cableManager
-     * @param {CircuitPresetUI|null} presetUI  — для синхронизации подсветки кнопок
+     * @param {CircuitPresetUI|null} presetUI
      */
     constructor(cableManager, presetUI = null) {
         this.cm        = cableManager;
@@ -281,7 +233,7 @@ export class ComponentRail {
         rail.id = 'component-rail';
         rail.style.cssText = `
             position: fixed;
-            bottom: 120px;
+            bottom: 70px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
@@ -435,21 +387,10 @@ export class ComponentRail {
         const active = this.order.filter(c => this.active.has(c));
         if (!active.length) return;
 
-        // Снять подсветку с кнопок пресетов — теперь активна кастомная конфигурация
         this.presetUI?._setActivePreset(null);
 
         if (typeof this.cm.setupCircuitPresetOrdered === 'function') {
             this.cm.setupCircuitPresetOrdered(active);
-        } else {
-            // Fallback: канонические пресеты (если метод почему-то недоступен)
-            const fallback = {
-                CLR: 'CLR', CRL: 'CLR', LCR: 'CLR', LRC: 'CLR', RCL: 'CLR', RLC: 'CLR',
-                CL: 'CL', LC: 'CL',
-                CR: 'CR', RC: 'CR',
-                LR: 'LR', RL: 'LR',
-            };
-            const key = active.join('');
-            if (fallback[key]) this.cm.setupCircuitPreset(fallback[key]);
         }
     }
 }

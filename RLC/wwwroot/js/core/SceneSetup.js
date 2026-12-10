@@ -3,14 +3,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const PANEL = 0x1c1f26;
+const ROOM_BG = 0xE8DCC4; // бежевый — совпадает с цветом стен
 
 export class SceneSetup {
     constructor() {
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(PANEL);
+        this.scene.background = new THREE.Color(ROOM_BG);
 
         this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-        this.camera.position.set(0, 7, 22);
+        this.camera.position.set(-6, 28, 95);
 
         this.contextLost = false;
         this._envRT = null;
@@ -42,7 +43,7 @@ export class SceneSetup {
                 antialias: true,
                 alpha: false,
             });
-            renderer.setClearColor(PANEL, 1);
+            renderer.setClearColor(ROOM_BG, 1);
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
             renderer.shadowMap.enabled = true;
@@ -155,7 +156,7 @@ export class SceneSetup {
     #buildControls() {
         const controls = new OrbitControls(this.camera, this.renderer.domElement);
         controls.enableDamping = true;
-        controls.target.set(0, 0, 3);
+        controls.target.set(-6, 10, 1.4);
         controls.maxPolarAngle = Math.PI / 2 - 0.05;
         return controls;
     }
@@ -193,14 +194,15 @@ export class SceneSetup {
     }
 
     #addLights() {
-        // заполняющий свет, чтобы корпуса не проваливались в силуэт на тёмном фоне
-        this.scene.add(new THREE.AmbientLight(0xffffff, 1.1));
-        this.scene.add(new THREE.HemisphereLight(0xd8dee8, 0x1c1f26, 0.45));
+        // Общий мягкий свет — бежевая комната требует больше ambient
+        this.scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+        this.scene.add(new THREE.HemisphereLight(0xfff5e6, 0xD4C8B0, 0.5));
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1.4);
+        // Основной направленный — тёплый белый
+        const dirLight = new THREE.DirectionalLight(0xfff5e6, 1.6);
         dirLight.position.set(4, 9, 6);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.set(1024, 1024);
+        dirLight.shadow.mapSize.set(2048, 2048);
         dirLight.shadow.radius = 2;
         dirLight.shadow.bias = -0.00015;
         dirLight.shadow.normalBias = 0.02;
@@ -213,47 +215,64 @@ export class SceneSetup {
         cam.bottom = -15;
         this.scene.add(dirLight);
 
-        // второй заполняющий свет — убирает жёсткие тени с тыльных сторон приборов
-        const fillLight = new THREE.DirectionalLight(0xd0d8f0, 0.5);
+        // Заполняющий — убирает жёсткие тени с тыльных сторон
+        const fillLight = new THREE.DirectionalLight(0xd0d8f0, 0.7);
         fillLight.position.set(-5, 7, -8);
         fillLight.castShadow = false;
         this.scene.add(fillLight);
+
+        // Точечный свет над столом — подсвечивает приборы снизу-сверху
+        const tableLight = new THREE.PointLight(0xfff0d0, 0.8, 50);
+        tableLight.position.set(-5, 4, 3);
+        this.scene.add(tableLight);
     }
 
     #addFloorAndGrid() {
-        // Пол — тёмный матовый, без сетки
-        const floor = new THREE.Mesh(
-            new THREE.PlaneGeometry(200, 200),
-            new THREE.MeshStandardMaterial({ color: 0x1a1d22, roughness: 0.95, metalness: 0 })
-        );
+        // Пол — чуть темнее стен, отличается
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: 0xD4C8B0,
+            roughness: 0.95,
+            metalness: 0,
+        });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), floorMat);
         floor.rotation.x = -Math.PI / 2;
         floor.position.y = -1.5;
         floor.receiveShadow = true;
         this.scene.add(floor);
 
+        // Стены — светло-бежевые, комната 200×120, высота 40
+        // Центр стен на y=18.5 → низ на y=-1.5, верх на y=38.5
         const wallMat = new THREE.MeshStandardMaterial({
-            color: 0x252830,
+            color: 0xE8DCC4,
             roughness: 0.9,
             metalness: 0,
             side: THREE.FrontSide,
         });
 
-        // Задняя стена (за осциллографом/приборами)
-        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(200, 50), wallMat);
-        backWall.position.set(0, 23.5, -30);
-        // нормаль PlaneGeometry смотрит по +z — стена правильно видна наблюдателю с z > -30
+        // Задняя стена
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(200, 40), wallMat);
+        backWall.position.set(0, 18.5, -60);
+        backWall.receiveShadow = true;
         this.scene.add(backWall);
 
+        // Передняя стена (за камерой)
+        const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(200, 40), wallMat);
+        frontWall.rotation.y = Math.PI;
+        frontWall.position.set(0, 18.5, 60);
+        this.scene.add(frontWall);
+
         // Левая стена
-        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(100, 50), wallMat);
-        leftWall.rotation.y = Math.PI / 2;   // нормаль теперь смотрит по +x (к центру)
-        leftWall.position.set(-55, 23.5, 0);
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(120, 40), wallMat);
+        leftWall.rotation.y = Math.PI / 2;
+        leftWall.position.set(-100, 18.5, 0);
+        leftWall.receiveShadow = true;
         this.scene.add(leftWall);
 
         // Правая стена
-        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(100, 50), wallMat);
-        rightWall.rotation.y = -Math.PI / 2; // нормаль смотрит по -x (к центру)
-        rightWall.position.set(55, 23.5, 0);
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(120, 40), wallMat);
+        rightWall.rotation.y = -Math.PI / 2;
+        rightWall.position.set(100, 18.5, 0);
+        rightWall.receiveShadow = true;
         this.scene.add(rightWall);
     }
 
