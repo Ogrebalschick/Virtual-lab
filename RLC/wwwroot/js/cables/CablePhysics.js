@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { markViewDirty } from '../core/viewDirty.js';
 
 export const CABLE_SETTINGS = {
     radius: 0.2,
@@ -39,6 +40,7 @@ function fitCableMap(tex) {
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     tex.image = canvas;
     tex.needsUpdate = true;
+    markViewDirty(false);
     if (typeof img.close === 'function') img.close();
     else if (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement) img.src = '';
 }

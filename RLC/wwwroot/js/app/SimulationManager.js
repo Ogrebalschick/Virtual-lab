@@ -1,5 +1,7 @@
 ﻿import { RLCPhysics } from '../physics/RLCPhysics.js';
 
+const SCOPE_STEP = 1 / 30;
+
 function cableToSuffix(cables, suffix, exact) {
     return cables.some(c => {
         const a = c.term1?.name;
@@ -21,7 +23,12 @@ export class SimulationManager {
         this.lastTime = performance.now();
         this.probeOverride = null;
         this.reading = null;
-        this._oscFrame = 0;
+        this._scopeAcc = 0;
+        this._scopeKey = '';
+        this._scopeReady = false;
+        this._scopeStale = false;
+        this._scopePowerWas = false;
+        this._scopeWasLive = false;
     }
 
     getCH1Source() {
@@ -86,25 +93,9 @@ export class SimulationManager {
             this.animationTime += dt * 3.0;
         }
 
-        if (this.oscilloscope?.display) {
-            this._oscFrame = (this._oscFrame + 1) % 3;
-            if (this._oscFrame === 0 && this.oscilloscope.display.isInView(this.oscilloscope.camera)) {
-                const waveType = this.generator.buttons.activeWaveform;
-                const voltsPerDiv = this.oscilloscope.getVoltsPerDiv();
-                const periodsToShow = this.oscilloscope.getPeriodsToShow();
-                this.oscilloscope.display.isRunning = this.oscilloscope.isRunning;
-                this.oscilloscope.display.draw(
-                    Em, displayAmp, displayPhase, f,
-                    ch2Label,
-                    hasCH1,
-                    this.oscilloscope.showCH1,
-                    this.oscilloscope.showCH2,
-                    this.oscilloscope.showMeasurements,
-                    this.animationTime, this.oscilloscope.autoScale,
-                    voltsPerDiv, periodsToShow, waveType
-                );
-            }
-        }
+        this.#drawScope(dt, {
+            Em, displayAmp, displayPhase, f, ch2Label, hasCH1,
+        });
 
         this.reading = {
             isGenOn: !!isGenOn,
@@ -130,5 +121,65 @@ export class SimulationManager {
             rlcToSpeaker,
             waveform: this.generator.buttons?.activeWaveform ?? null,
         };
+    }
+
+    // Живая дорожка — 30 Гц и только в кадре. Застывший экран рисуется один раз.
+    #drawScope(dt, sample) {
+        const scope = this.oscilloscope;
+        const display = scope?.display;
+        if (!display) return;
+
+        const powered = !!scope.isPowered;
+        if (powered && !this._scopePowerWas) this._scopeStale = true;
+        this._scopePowerWas = powered;
+        if (!powered) return;
+
+        const { Em, displayAmp, displayPhase, f, ch2Label, hasCH1 } = sample;
+        const inView = display.isInView(scope.camera);
+        const voltsPerDiv = scope.getVoltsPerDiv();
+        const periodsToShow = scope.getPeriodsToShow();
+        const waveType = this.generator.buttons?.activeWaveform ?? 'Sine_Wave';
+        const show1 = !!(hasCH1 && scope.showCH1);
+        const show2 = ch2Label !== 'None' && !!scope.showCH2;
+        const traceOn = !!(scope.isRunning && (show1 || show2));
+        const key = [
+            Em, displayAmp, displayPhase, f, ch2Label,
+            show1, show2, scope.showMeasurements, scope.autoScale,
+            voltsPerDiv, periodsToShow, waveType, scope.isRunning,
+        ].join('|');
+        const paramsChanged = key !== this._scopeKey;
+        this._scopeKey = key;
+
+        if (traceOn) this._scopeAcc += dt;
+        const tick = traceOn && this._scopeAcc >= SCOPE_STEP;
+        if (tick) this._scopeAcc %= SCOPE_STEP;
+
+        if (!inView) {
+            if (paramsChanged || traceOn) this._scopeStale = true;
+            return;
+        }
+
+        const started = traceOn && !this._scopeWasLive;
+        this._scopeWasLive = traceOn;
+        const refresh = !traceOn && (paramsChanged || this._scopeStale || !this._scopeReady);
+        const liveFrame = traceOn && (tick || started || this._scopeStale || !this._scopeReady);
+        if (!refresh && !liveFrame) return;
+
+        this._scopeStale = false;
+        this._scopeReady = true;
+        display.isRunning = scope.isRunning;
+        display.draw(
+            Em, displayAmp, displayPhase, f,
+            ch2Label,
+            hasCH1,
+            scope.showCH1,
+            scope.showCH2,
+            scope.showMeasurements,
+            this.animationTime,
+            scope.autoScale,
+            voltsPerDiv,
+            periodsToShow,
+            waveType
+        );
     }
 }

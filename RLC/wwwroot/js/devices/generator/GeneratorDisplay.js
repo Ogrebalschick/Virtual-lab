@@ -1,4 +1,5 @@
 ﻿import * as THREE from 'three';
+import { markViewDirty } from '../../core/viewDirty.js';
 
 export class GeneratorDisplay {
     constructor(model) {
@@ -47,6 +48,7 @@ export class GeneratorDisplay {
         this.ctx.fillStyle = '#050505'; // Темный цвет (выключенный экран)
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
         this.texture.needsUpdate = true;
+        markViewDirty(false);
     }
 
     updateFrequency(freqHz, isKHz) {
@@ -93,5 +95,6 @@ export class GeneratorDisplay {
         ctx.fillText(text, 0, 0);
         ctx.restore();
         this.texture.needsUpdate = true;
+        markViewDirty(false);
     }
 }

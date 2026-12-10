@@ -3,6 +3,7 @@ import { KnobController } from '../generator/KnobController.js';
 import { resolveSnap } from '../../config/snapPresets.js';
 import { findAncestor, raycastFirst } from '../../core/pointerPick.js';
 import { subtreeCastsShadow } from '../../loaders/ModelLoader.js?v=2';
+import { markViewDirty } from '../../core/viewDirty.js';
 
 const TERMINAL_SUFFIXES = [
     'CH2',
@@ -110,6 +111,7 @@ export class RLCBoard {
 
         this.model.updateMatrixWorld(true);
         this.layout = { centerX, centerZ, surfaceY, gap, scale, order: order.slice() };
+        markViewDirty(true);
         if (log) {
             for (const id of order) this.#logBox(id);
         }
@@ -190,6 +192,7 @@ export class RLCBoard {
             this.knobs.move(event);
             this.updateState();
             if (subtreeCastsShadow(this.knobs.active)) this.renderer.shadowMap.needsUpdate = true;
+            markViewDirty(true);
             return true;
         }
 
@@ -228,5 +231,6 @@ export class RLCBoard {
         const angleDeg = minDeg + norm * (maxDeg - minDeg);
         this.rKnob.rotation.z = THREE.MathUtils.degToRad(angleDeg);
         if (subtreeCastsShadow(this.rKnob)) this.renderer.shadowMap.needsUpdate = true;
+        markViewDirty(true);
     }
 }

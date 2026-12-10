@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import { createCable, CABLE_SETTINGS } from './CablePhysics.js';
+import { createCable, CABLE_SETTINGS } from './CablePhysics.js?v=1';
 import { CircuitValidator } from './CircuitValidator.js?v=3';
 
 export class CableManager {

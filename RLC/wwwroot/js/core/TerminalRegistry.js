@@ -1,4 +1,6 @@
-﻿// Гнёзда одного цвета в GLB делят один материал. Клон на меш, иначе emissive зажигает все сразу.
+﻿import { markViewDirty } from './viewDirty.js';
+
+// Гнёзда одного цвета в GLB делят один материал. Клон на меш, иначе emissive зажигает все сразу.
 function ownHighlightMaterial(mesh) {
     if (mesh.userData.highlightMaterial) return mesh.userData.highlightMaterial;
 
@@ -71,5 +73,6 @@ export class TerminalRegistry {
             }
             mat.needsUpdate = true;
         });
+        markViewDirty(false);
     }
 }

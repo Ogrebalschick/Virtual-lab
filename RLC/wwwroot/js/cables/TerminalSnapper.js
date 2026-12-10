@@ -1,4 +1,5 @@
 ﻿import * as THREE from 'three';
+import { markViewDirty } from '../core/viewDirty.js';
 
 export class TerminalSnapper {
     constructor() {
@@ -53,6 +54,7 @@ export class TerminalSnapper {
                 }
             }
         });
+        markViewDirty(false);
     }
 
     getCableAttachPosition(plug) {

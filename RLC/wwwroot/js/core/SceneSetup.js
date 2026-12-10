@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { bindViewDirty } from './viewDirty.js';
 
 const PANEL = 0x1c1f26;
 const ROOM_BG = 0xE8DCC4; // бежевый — совпадает с цветом стен
@@ -25,6 +26,10 @@ export class SceneSetup {
         this.contextLost = false;
         this._envRT = null;
         this._lostTimer = 0;
+        this.dirty = true;
+        this.interactive = false;
+        this._camReady = false;
+        bindViewDirty((interactive) => this.markDirty(interactive));
 
         this.renderer = this.#buildRenderer();
         this.controls = this.#buildControls();
@@ -41,6 +46,40 @@ export class SceneSetup {
 
     get canvas() { return this.renderer.domElement; }
 
+    markDirty(interactive = false) {
+        this.dirty = true;
+        if (interactive) this.interactive = true;
+    }
+
+    clearDirty() {
+        this.dirty = false;
+        this.interactive = false;
+    }
+
+    // Сдвиг камеры с клавиатуры не всегда возвращает true из OrbitControls.update.
+    noteCameraMotion() {
+        const p = this.camera.position;
+        const q = this.camera.quaternion;
+        const t = this.controls.target;
+        if (!this._camReady) {
+            this.#storeCamera(p, q, t);
+            return;
+        }
+        const moved = (p.x - this._cx) ** 2 + (p.y - this._cy) ** 2 + (p.z - this._cz) ** 2 > 1e-8
+            || 8 * (1 - (q.x * this._qx + q.y * this._qy + q.z * this._qz + q.w * this._qw)) > 1e-8
+            || (t.x - this._tx) ** 2 + (t.y - this._ty) ** 2 + (t.z - this._tz) ** 2 > 1e-8;
+        if (!moved) return;
+        this.#storeCamera(p, q, t);
+        this.markDirty(true);
+    }
+
+    #storeCamera(p, q, t) {
+        this._cx = p.x; this._cy = p.y; this._cz = p.z;
+        this._qx = q.x; this._qy = q.y; this._qz = q.z; this._qw = q.w;
+        this._tx = t.x; this._ty = t.y; this._tz = t.z;
+        this._camReady = true;
+    }
+
     updateMouse(event) {
         this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
         this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
@@ -49,7 +88,8 @@ export class SceneSetup {
     #buildRenderer() {
         try {
             const renderer = new THREE.WebGLRenderer({
-                antialias: true,
+                // Буфер и так ниже родного разрешения: MSAA почти не виден и удваивает закраску.
+                antialias: false,
                 alpha: false,
                 powerPreference: 'high-performance',
             });
@@ -130,6 +170,7 @@ export class SceneSetup {
         });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.shadowMap.needsUpdate = true;
+        this.markDirty(true);
     }
 
     #showContextLostOverlay(needReload) {
@@ -214,7 +255,7 @@ export class SceneSetup {
         const dirLight = new THREE.DirectionalLight(0xfff5e6, 1.6);
         dirLight.position.set(-10, 80, 40);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.set(2048, 2048);
+        dirLight.shadow.mapSize.set(1024, 1024);
         dirLight.shadow.radius = 2;
         dirLight.shadow.bias = -0.00015;
         dirLight.shadow.normalBias = 0.02;
@@ -241,11 +282,9 @@ export class SceneSetup {
 
     #addFloorAndGrid() {
         // Светло-серый линолеум с плиткой, холоднее бежевых стен.
-        const floorMat = new THREE.MeshStandardMaterial({
+        const floorMat = new THREE.MeshLambertMaterial({
             map: this.#universityFloorTexture(),
             color: 0xffffff,
-            roughness: 0.92,
-            metalness: 0,
         });
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(820, 820), floorMat);
         floor.rotation.x = -Math.PI / 2;
@@ -254,17 +293,13 @@ export class SceneSetup {
         this.scene.add(floor);
 
         // Комната 800×800, высота 160. Низ стен на y=-1.5, верх на y=158.5.
-        const wallMat = new THREE.MeshStandardMaterial({
+        const wallMat = new THREE.MeshLambertMaterial({
             color: 0xE8DCC4,
-            roughness: 0.9,
-            metalness: 0,
-            side: THREE.FrontSide,
         });
         const wallY = 78.5;
 
         const backWall = new THREE.Mesh(new THREE.PlaneGeometry(800, 160), wallMat);
         backWall.position.set(0, wallY, -400);
-        backWall.receiveShadow = true;
         this.scene.add(backWall);
 
         const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(800, 160), wallMat);
@@ -275,13 +310,11 @@ export class SceneSetup {
         const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(800, 160), wallMat);
         leftWall.rotation.y = Math.PI / 2;
         leftWall.position.set(-400, wallY, 0);
-        leftWall.receiveShadow = true;
         this.scene.add(leftWall);
 
         const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(800, 160), wallMat);
         rightWall.rotation.y = -Math.PI / 2;
         rightWall.position.set(400, wallY, 0);
-        rightWall.receiveShadow = true;
         this.scene.add(rightWall);
 
         const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), wallMat);
@@ -317,7 +350,7 @@ export class SceneSetup {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
-        texture.anisotropy = 8;
+        texture.anisotropy = 4;
         texture.repeat.set(40, 40);
         return texture;
     }
@@ -327,5 +360,6 @@ export class SceneSetup {
         this.camera.updateProjectionMatrix();
         this.renderer.setPixelRatio(choosePixelRatio(window.innerWidth, window.innerHeight));
         this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.markDirty(true);
     }
 }

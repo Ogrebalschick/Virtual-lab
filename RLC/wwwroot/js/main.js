@@ -1,4 +1,4 @@
-﻿import { App } from './app/App.js?v=7';
+﻿import { App } from './app/App.js?v=8';
 
 let bootPromise = null;
 

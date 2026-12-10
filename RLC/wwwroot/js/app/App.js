@@ -1,19 +1,19 @@
 ﻿import * as THREE from 'three';
-import { SceneSetup } from '../core/SceneSetup.js?v=15';
+import { SceneSetup } from '../core/SceneSetup.js?v=16';
 import { InputRouter } from '../core/InputRouter.js?v=7';
-import { RenderLoop } from '../core/RenderLoop.js';
+import { RenderLoop } from '../core/RenderLoop.js?v=1';
 import { KeyboardControls } from '../core/KeyboardControls.js?v=12';
-import { TerminalRegistry } from '../core/TerminalRegistry.js?v=1';
-import { ModelLoader, capObjectTextures, applyInstrumentShadows } from '../loaders/ModelLoader.js?v=3';
-import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=8';
-import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=11';
-import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=10';
-import { CableManager } from '../cables/CableManager.js?v=10';
+import { TerminalRegistry } from '../core/TerminalRegistry.js?v=2';
+import { ModelLoader, capObjectTextures, applyInstrumentShadows } from '../loaders/ModelLoader.js?v=4';
+import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=9';
+import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=12';
+import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=11';
+import { CableManager } from '../cables/CableManager.js?v=11';
 import { TerminalSelector } from '../cables/TerminalSelector.js?v=6';
 import { STATIC_MODELS } from '../config/models.js';
 import { resolveSnap } from '../config/snapPresets.js';
 import { CollisionWorld } from '../cables/CollisionWorld.js';
-import { SimulationManager } from './SimulationManager.js?v=2';
+import { SimulationManager } from './SimulationManager.js?v=3';
 import { CircuitPresetUI } from '../ui/CircuitPresetUI.js?v=1';
 
 export class App {
@@ -173,7 +173,10 @@ export class App {
         const cableManager = new CableManager({
             scene: scene.scene, camera: scene.camera, controls: scene.controls, registry,
             collisionWorld,
-            onMoved: () => { scene.renderer.shadowMap.needsUpdate = true; },
+            onMoved: () => {
+                scene.renderer.shadowMap.needsUpdate = true;
+                scene.markDirty(true);
+            },
         });
 
         // 8. Селектор клемм

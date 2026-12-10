@@ -1,9 +1,10 @@
 ﻿import * as THREE from 'three';
-import { OscilloscopeDisplay } from './OscilloscopeDisplay.js?v=4';
+import { OscilloscopeDisplay } from './OscilloscopeDisplay.js?v=5';
 import { KnobController } from '../generator/KnobController.js';
 import { resolveSnap } from '../../config/snapPresets.js';
 import { findAncestor, objectsByName, raycastFirst } from '../../core/pointerPick.js';
 import { subtreeCastsShadow } from '../../loaders/ModelLoader.js?v=2';
+import { markViewDirty } from '../../core/viewDirty.js';
 
 const BUTTONS = [
     'Power_Button',
@@ -152,7 +153,10 @@ export class OscilloscopeDevice {
         if (this.knobs.active) {
             if (!this.isPowered) return false;
             const moved = this.knobs.move(event);
-            if (moved && subtreeCastsShadow(this.knobs.active)) this.renderer.shadowMap.needsUpdate = true;
+            if (moved) {
+                if (subtreeCastsShadow(this.knobs.active)) this.renderer.shadowMap.needsUpdate = true;
+                markViewDirty(true);
+            }
             return moved;
         }
 

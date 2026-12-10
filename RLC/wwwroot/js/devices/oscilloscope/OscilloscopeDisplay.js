@@ -1,4 +1,5 @@
 ﻿import * as THREE from 'three';
+import { markViewDirty } from '../../core/viewDirty.js';
 
 export class OscilloscopeDisplay {
     constructor(model) {
@@ -68,13 +69,14 @@ export class OscilloscopeDisplay {
             this.screenMaterial.needsUpdate = true;
         }
         if (!on) this.#blank();
+        else markViewDirty(false);
     }
 
     #blank() {
         if (!this.ctx || !this.texture) return;
         this.ctx.fillStyle = '#000000';
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        this.texture.needsUpdate = true;
+        this.#present();
     }
 
     getWaveValue(waveType, radPhase) {
@@ -118,7 +120,7 @@ export class OscilloscopeDisplay {
             ctx.font = '18px monospace';
             ctx.fillText("Check INPUT connections", w / 2, h / 2 + 25);
             ctx.textAlign = 'left';
-            this.texture.needsUpdate = true;
+            this.#present();
             return;
         }
 
@@ -204,7 +206,12 @@ export class OscilloscopeDisplay {
             ctx.fillText("STOP", w / 2 - 40, h - 30);
         }
 
+        this.#present();
+    }
+
+    #present() {
         this.texture.needsUpdate = true;
+        markViewDirty(false);
     }
 
     drawGrid(ctx, w, h) {

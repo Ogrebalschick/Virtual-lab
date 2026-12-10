@@ -1,11 +1,12 @@
 ﻿import * as THREE from 'three';
-import { GeneratorDisplay } from './GeneratorDisplay.js';
+import { GeneratorDisplay } from './GeneratorDisplay.js?v=1';
 import { KnobController } from './KnobController.js';
-import { ButtonController } from './ButtonController.js?v=2';
+import { ButtonController } from './ButtonController.js?v=3';
 import { resolveSnap } from '../../config/snapPresets.js';
 import { AudioEngine } from '../../audio/AudioEngine.js'; // Проверь путь!
 import { findAncestor, objectsByName, raycastFirst } from '../../core/pointerPick.js';
 import { subtreeCastsShadow } from '../../loaders/ModelLoader.js?v=2';
+import { markViewDirty } from '../../core/viewDirty.js';
 
 export class GeneratorDevice {
     constructor({ scene, renderer, camera, controls, registry, loader, position }) {
@@ -232,6 +233,7 @@ export class GeneratorDevice {
             this.knobs.move(event);
             this.updateDisplayValues(); // Обновляем расчеты при каждом движении мыши
             if (subtreeCastsShadow(this.knobs.active)) this.renderer.shadowMap.needsUpdate = true;
+            markViewDirty(true);
             return true;
         }
 

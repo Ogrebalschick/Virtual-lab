@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { markViewDirty } from '../core/viewDirty.js';
 
 const MAX_TEXTURE_SIZE = 512;
 
@@ -106,6 +107,7 @@ export function capObjectTextures(root, maxSize = MAX_TEXTURE_SIZE) {
             tex.needsUpdate = true;
         }
         releaseImage(image);
+        markViewDirty(false);
     }
 
     if (!pending.length) return;

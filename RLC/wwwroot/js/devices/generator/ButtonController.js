@@ -1,4 +1,5 @@
 ﻿import * as THREE from 'three';
+import { markViewDirty } from '../../core/viewDirty.js';
 
 const KEPT_MAPS = [
     'roughnessMap',
@@ -84,6 +85,7 @@ export class ButtonController {
                 this.powerBtnOn.visible = this.isPowerOn;
                 this.powerBtnOff.visible = !this.isPowerOn;
             }
+            markViewDirty(false);
             return;
         }
 
@@ -169,6 +171,7 @@ export class ButtonController {
         const kept = child.userData._keptMaps;
         for (const key in kept) mat[key] = kept[key];
         mat.needsUpdate = true;
+        markViewDirty(false);
     }
 
     #setActiveButtonInGroup(activeBtnName, groupArray) {

@@ -1,4 +1,7 @@
-﻿export class RenderLoop {
+﻿const INTERACTIVE_MS = 1000 / 60;
+const TRACE_MS = 1000 / 30;
+
+export class RenderLoop {
     constructor(scene) {
         this.scene = scene;
         this.updatables = [];
@@ -12,13 +15,22 @@
     }
 
     start() {
-        const loop = () => {
+        let lastRender = -Infinity;
+        const loop = (now) => {
             requestAnimationFrame(loop);
             if (this.scene.contextLost) return;
+            const t = now ?? performance.now();
             try {
                 this.updatables.forEach((u) => u.update?.(0.016));
-                this.scene.controls.update();
-                this.scene.renderer.render(this.scene.scene, this.scene.camera);
+                if (this.scene.controls.update() === true) this.scene.markDirty(true);
+                this.scene.noteCameraMotion();
+
+                const interval = this.scene.interactive ? INTERACTIVE_MS : TRACE_MS;
+                if (this.scene.dirty && t - lastRender >= interval) {
+                    this.scene.renderer.render(this.scene.scene, this.scene.camera);
+                    this.scene.clearDirty();
+                    lastRender = t;
+                }
             } finally {
                 if (this._frameWaiters.length) {
                     const waiters = this._frameWaiters.splice(0);
@@ -26,6 +38,6 @@
                 }
             }
         };
-        loop();
+        requestAnimationFrame(loop);
     }
 }
