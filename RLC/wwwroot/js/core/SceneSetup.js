@@ -4,6 +4,15 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const PANEL = 0x1c1f26;
 const ROOM_BG = 0xE8DCC4; // бежевый — совпадает с цветом стен
+// Полный монитор с масштабом Windows легко даёт в несколько раз больше пикселей,
+// чем панель предпросмотра. Бюджет держит кадр около 1280×720 — как эта панель.
+const PIXEL_BUDGET = 1280 * 720;
+
+function choosePixelRatio(width, height) {
+    const dpr = window.devicePixelRatio || 1;
+    const fit = Math.sqrt(PIXEL_BUDGET / Math.max(1, width * height));
+    return Math.max(0.5, Math.min(dpr, fit));
+}
 
 export class SceneSetup {
     constructor() {
@@ -42,10 +51,11 @@ export class SceneSetup {
             const renderer = new THREE.WebGLRenderer({
                 antialias: true,
                 alpha: false,
+                powerPreference: 'high-performance',
             });
             renderer.setClearColor(ROOM_BG, 1);
+            renderer.setPixelRatio(choosePixelRatio(window.innerWidth, window.innerHeight));
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFShadowMap;
             // Геометрия стоит на месте, пока не крутят ручку и не двигают провод.
@@ -315,6 +325,7 @@ export class SceneSetup {
     #onResize() {
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
+        this.renderer.setPixelRatio(choosePixelRatio(window.innerWidth, window.innerHeight));
         this.renderer.setSize(window.innerWidth, window.innerHeight);
     }
 }
