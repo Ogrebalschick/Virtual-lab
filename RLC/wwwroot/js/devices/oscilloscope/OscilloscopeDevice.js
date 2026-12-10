@@ -92,7 +92,7 @@ export class OscilloscopeDevice {
     }
 
     onPointerDown(event, raycaster, mouse) {
-        if (!this.model) return false;
+        if (event.button !== 0 || !this.model) return false;
 
         raycaster.setFromCamera(mouse, this.camera);
         const intersects = raycaster.intersectObject(this.model, true);

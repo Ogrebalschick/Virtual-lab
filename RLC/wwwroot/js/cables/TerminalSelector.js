@@ -12,7 +12,7 @@ export class TerminalSelector {
 
     onPointerDown(event, raycaster, mouse) {
         // Игнорируем правую кнопку мыши (она для удаления)
-        if (event.button === 2) return false;
+        if (event.button !== 0) return false;
 
         raycaster.setFromCamera(mouse, this.camera);
         const terminals = this.registry.all();

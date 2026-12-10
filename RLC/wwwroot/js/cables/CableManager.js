@@ -13,6 +13,7 @@ export class CableManager {
         this.validator = new CircuitValidator();
         this._id = 0;
         this._list = [];
+        this._rightClick = null;
     }
 
     async createCableBetween(term1, term2, options = {}) {
@@ -112,6 +113,26 @@ export class CableManager {
 
     onPointerDown(event, raycaster, mouse) {
         if (event.button !== 2) return false;
+        // В режиме «мышь и клавиатура» ПКМ крутит взгляд. Снятие провода — только короткий клик.
+        if (window.devices?.keyboard?.enabled) {
+            this._rightClick = { x: event.clientX, y: event.clientY, mouse: mouse.clone() };
+            return false;
+        }
+        return this.#removeAt(raycaster, mouse);
+    }
+
+    onPointerUp(event) {
+        const start = this._rightClick;
+        this._rightClick = null;
+        if (!start || event?.button !== 2 || !window.devices?.keyboard?.enabled) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        if (dx * dx + dy * dy > 25) return;
+        const raycaster = new THREE.Raycaster();
+        this.#removeAt(raycaster, start.mouse);
+    }
+
+    #removeAt(raycaster, mouse) {
         raycaster.setFromCamera(mouse, this.camera);
         const hits = raycaster.intersectObjects(this.cables.map(c => c.cable.mesh), false);
         if (!hits.length) return false;

@@ -34,8 +34,8 @@
             document.body.style.cursor = 'default';
         });
 
-        window.addEventListener('pointerup', () => {
-            this.handlers.forEach((h) => h.onPointerUp?.());
+        window.addEventListener('pointerup', (e) => {
+            this.handlers.forEach((h) => h.onPointerUp?.(e));
         });
 
         // Колёсико мыши — диспатчим в обработчики (например, RLCBoard меняет R)

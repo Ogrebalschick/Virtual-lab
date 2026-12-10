@@ -158,7 +158,7 @@ export class KeyboardControls {
 
     #onPointerDown(event) {
         if (!this.enabled || !this.controls.enabled) return;
-        if (event.button !== 0 || event.rlcHandled) return;
+        if (event.button !== 2 || event.rlcHandled) return;
         if (event.target !== this.controls.domElement) return;
         this._looking = true;
         this._lastX = event.clientX;
@@ -184,7 +184,7 @@ export class KeyboardControls {
     }
 
     #onPointerUp(event) {
-        if (event.button !== 0) return;
+        if (event.button !== 2) return;
         this.#endLook();
     }
 

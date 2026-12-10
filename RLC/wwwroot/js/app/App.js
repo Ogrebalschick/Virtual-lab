@@ -1,15 +1,15 @@
 ﻿import * as THREE from 'three';
 import { SceneSetup } from '../core/SceneSetup.js';
-import { InputRouter } from '../core/InputRouter.js';
+import { InputRouter } from '../core/InputRouter.js?v=6';
 import { RenderLoop } from '../core/RenderLoop.js';
-import { KeyboardControls } from '../core/KeyboardControls.js?v=5';
+import { KeyboardControls } from '../core/KeyboardControls.js?v=6';
 import { TerminalRegistry } from '../core/TerminalRegistry.js';
 import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
-import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js';
-import { RLCBoard } from '../devices/rlc/RLCBoard.js';
-import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js';
-import { CableManager } from '../cables/CableManager.js';
-import { TerminalSelector } from '../cables/TerminalSelector.js';
+import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=6';
+import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=6';
+import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=6';
+import { CableManager } from '../cables/CableManager.js?v=6';
+import { TerminalSelector } from '../cables/TerminalSelector.js?v=6';
 import { STATIC_MODELS } from '../config/models.js';
 import { resolveSnap } from '../config/snapPresets.js';
 import { CollisionWorld } from '../cables/CollisionWorld.js';
@@ -183,7 +183,7 @@ export class App {
         window.devices.presetUI = presetUI;
 
         try {
-            const { UIManager } = await import('../ui/UIManager.js?v=4');
+            const { UIManager } = await import('../ui/UIManager.js?v=6');
             const ui = new UIManager({ generator, rlcBoard, oscilloscope, cableManager, simManager, keyboard });
             ui.mount(document.body);
             window.devices.ui = ui;
