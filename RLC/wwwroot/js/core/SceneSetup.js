@@ -234,46 +234,47 @@ export class SceneSetup {
             roughness: 0.95,
             metalness: 0,
         });
-        const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), floorMat);
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(820, 820), floorMat);
         floor.rotation.x = -Math.PI / 2;
         floor.position.y = -1.5;
         floor.receiveShadow = true;
         this.scene.add(floor);
 
-        // Стены — светло-бежевые, комната 200×120, высота 40
-        // Центр стен на y=18.5 → низ на y=-1.5, верх на y=38.5
+        // Комната 800×800, высота 160. Низ стен на y=-1.5, верх на y=158.5.
         const wallMat = new THREE.MeshStandardMaterial({
             color: 0xE8DCC4,
             roughness: 0.9,
             metalness: 0,
             side: THREE.FrontSide,
         });
+        const wallY = 78.5;
 
-        // Задняя стена
-        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(200, 40), wallMat);
-        backWall.position.set(0, 18.5, -60);
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(800, 160), wallMat);
+        backWall.position.set(0, wallY, -400);
         backWall.receiveShadow = true;
         this.scene.add(backWall);
 
-        // Передняя стена (за камерой)
-        const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(200, 40), wallMat);
+        const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(800, 160), wallMat);
         frontWall.rotation.y = Math.PI;
-        frontWall.position.set(0, 18.5, 60);
+        frontWall.position.set(0, wallY, 400);
         this.scene.add(frontWall);
 
-        // Левая стена
-        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(120, 40), wallMat);
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(800, 160), wallMat);
         leftWall.rotation.y = Math.PI / 2;
-        leftWall.position.set(-100, 18.5, 0);
+        leftWall.position.set(-400, wallY, 0);
         leftWall.receiveShadow = true;
         this.scene.add(leftWall);
 
-        // Правая стена
-        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(120, 40), wallMat);
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(800, 160), wallMat);
         rightWall.rotation.y = -Math.PI / 2;
-        rightWall.position.set(100, 18.5, 0);
+        rightWall.position.set(400, wallY, 0);
         rightWall.receiveShadow = true;
         this.scene.add(rightWall);
+
+        const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), wallMat);
+        ceiling.rotation.x = Math.PI / 2;
+        ceiling.position.y = 158.5;
+        this.scene.add(ceiling);
     }
 
     #onResize() {

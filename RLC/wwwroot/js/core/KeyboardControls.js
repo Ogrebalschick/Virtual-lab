@@ -2,8 +2,9 @@ import * as THREE from 'three';
 
 const SPEED = 32;
 const MAX_DT = 0.05;
-const BOUNDS = { minX: -80, maxX: 80, minZ: -45, maxZ: 45 };
-const CAMERA_Y = { min: 0.5, max: 80 };
+const BOUNDS = { minX: -380, maxX: 380, minZ: -380, maxZ: 380 };
+const CAMERA_Y = { min: 0.5, max: 145 };
+const MAX_MOUSE = 60;
 const LOOK_SPEED = 0.0028;
 const LOOK_DISTANCE = 1;
 const PITCH_LIMIT = Math.PI / 2 - 0.02;
@@ -35,6 +36,7 @@ export class KeyboardControls {
         this._overCanvas = false;
         this._lockSuppressed = false;
         this._lockPending = false;
+        this._dropLookSample = false;
         this._lastX = 0;
         this._lastY = 0;
         this._yaw = 0;
@@ -125,9 +127,7 @@ export class KeyboardControls {
         if (this._delta.lengthSq() === 0) return;
 
         this.camera.position.add(this._delta);
-        this.controls.target.add(this._delta);
-        this.#clampTarget();
-        this.#clampHeight();
+        this.#clampCamera();
     }
 
     setEnabled(value) {
@@ -191,6 +191,12 @@ export class KeyboardControls {
         const keySteer = this._dirs.size > 0 && (locked || event.target === canvas);
         if (keySteer) this.#syncPointerLock();
         if (!this._looking && !keySteer) return;
+        if (this._dropLookSample) {
+            this._dropLookSample = false;
+            this._lastX = event.clientX;
+            this._lastY = event.clientY;
+            return;
+        }
         const dx = keySteer ? -(event.movementX || 0) : event.clientX - this._lastX;
         const dy = keySteer ? -(event.movementY || 0) : event.clientY - this._lastY;
         this._lastX = event.clientX;
@@ -199,6 +205,9 @@ export class KeyboardControls {
     }
 
     #turn(dx, dy) {
+        if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+        dx = Math.max(-MAX_MOUSE, Math.min(MAX_MOUSE, dx));
+        dy = Math.max(-MAX_MOUSE, Math.min(MAX_MOUSE, dy));
         if (!dx && !dy) return;
         this._yaw += dx * LOOK_SPEED;
         this._pitch += dy * LOOK_SPEED;
@@ -215,7 +224,6 @@ export class KeyboardControls {
         }
         // Esc снимает захват, пока клавиша хода ещё зажата. Повторно не захватываем.
         if (this._lockSuppressed || document.pointerLockElement === canvas || !this._overCanvas || this._lockPending) return;
-        this.#readAngles();
         this._lockPending = true;
         const request = canvas.requestPointerLock?.();
         Promise.resolve(request).finally(() => { this._lockPending = false; });
@@ -223,7 +231,11 @@ export class KeyboardControls {
 
     #onPointerLock() {
         const canvas = this.controls.domElement;
-        if (document.pointerLockElement !== canvas && this._dirs.size > 0) this._lockSuppressed = true;
+        if (document.pointerLockElement === canvas) {
+            this._dropLookSample = true;
+            return;
+        }
+        if (this._dirs.size > 0) this._lockSuppressed = true;
     }
 
     #onPointerUp(event) {
@@ -272,23 +284,12 @@ export class KeyboardControls {
         return true;
     }
 
-    #clampTarget() {
-        const target = this.controls.target;
-        const ox = THREE.MathUtils.clamp(target.x, BOUNDS.minX, BOUNDS.maxX) - target.x;
-        const oz = THREE.MathUtils.clamp(target.z, BOUNDS.minZ, BOUNDS.maxZ) - target.z;
-        if (ox === 0 && oz === 0) return;
-        target.x += ox;
-        target.z += oz;
-        this.camera.position.x += ox;
-        this.camera.position.z += oz;
-    }
-
-    #clampHeight() {
+    #clampCamera() {
         const cam = this.camera.position;
-        const oy = THREE.MathUtils.clamp(cam.y, CAMERA_Y.min, CAMERA_Y.max) - cam.y;
-        if (oy === 0) return;
-        cam.y += oy;
-        this.controls.target.y += oy;
+        cam.x = THREE.MathUtils.clamp(cam.x, BOUNDS.minX, BOUNDS.maxX);
+        cam.y = THREE.MathUtils.clamp(cam.y, CAMERA_Y.min, CAMERA_Y.max);
+        cam.z = THREE.MathUtils.clamp(cam.z, BOUNDS.minZ, BOUNDS.maxZ);
+        this.#placeTarget(LOOK_DISTANCE);
     }
 
     #onKeyDown(event) {
