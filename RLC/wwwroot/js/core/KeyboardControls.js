@@ -32,6 +32,9 @@ export class KeyboardControls {
         this._dirs = new Set();
         this._last = performance.now();
         this._looking = false;
+        this._overCanvas = false;
+        this._lockSuppressed = false;
+        this._lockPending = false;
         this._lastX = 0;
         this._lastY = 0;
         this._yaw = 0;
@@ -64,6 +67,13 @@ export class KeyboardControls {
         this._onPointerDown = (event) => this.#onPointerDown(event);
         this._onPointerMove = (event) => this.#onPointerMove(event);
         this._onPointerUp = (event) => this.#onPointerUp(event);
+        this._onPointerLock = () => this.#onPointerLock();
+
+        const canvas = controls.domElement;
+        canvas.addEventListener('pointerenter', () => { this._overCanvas = true; });
+        canvas.addEventListener('pointerleave', () => {
+            if (document.pointerLockElement !== canvas) this._overCanvas = false;
+        });
 
         const nativeUpdate = controls.update.bind(controls);
         controls.update = () => {
@@ -81,6 +91,7 @@ export class KeyboardControls {
         window.addEventListener('pointerdown', this._onPointerDown);
         window.addEventListener('pointermove', this._onPointerMove);
         window.addEventListener('pointerup', this._onPointerUp);
+        document.addEventListener('pointerlockchange', this._onPointerLock);
     }
 
     update() {
@@ -88,6 +99,7 @@ export class KeyboardControls {
         const dt = Math.min((now - this._last) / 1000, MAX_DT);
         this._last = now;
 
+        if (this.enabled && !this.controls.enabled) this.#syncPointerLock();
         if (!this.enabled || !this.controls.enabled || this._dirs.size === 0) return;
 
         let x = 0;
@@ -168,19 +180,50 @@ export class KeyboardControls {
     }
 
     #onPointerMove(event) {
-        if (!this._looking) return;
         if (!this.enabled || !this.controls.enabled) {
             this.#endLook();
+            this.#syncPointerLock();
             return;
         }
-        const dx = event.clientX - this._lastX;
-        const dy = event.clientY - this._lastY;
+        const canvas = this.controls.domElement;
+        if (event.target === canvas) this._overCanvas = true;
+        const locked = document.pointerLockElement === canvas;
+        const keySteer = this._dirs.size > 0 && (locked || event.target === canvas);
+        if (keySteer) this.#syncPointerLock();
+        if (!this._looking && !keySteer) return;
+        const dx = keySteer ? (event.movementX || 0) : event.clientX - this._lastX;
+        const dy = keySteer ? (event.movementY || 0) : event.clientY - this._lastY;
         this._lastX = event.clientX;
         this._lastY = event.clientY;
+        this.#turn(dx, dy);
+    }
+
+    #turn(dx, dy) {
+        if (!dx && !dy) return;
         this._yaw += dx * LOOK_SPEED;
         this._pitch += dy * LOOK_SPEED;
         this._pitch = THREE.MathUtils.clamp(this._pitch, -PITCH_LIMIT, PITCH_LIMIT);
         this.#applyLook();
+    }
+
+    #syncPointerLock() {
+        const canvas = this.controls.domElement;
+        if (this._dirs.size === 0 || !this.enabled || !this.controls.enabled) {
+            this._lockSuppressed = false;
+            if (document.pointerLockElement === canvas) document.exitPointerLock();
+            return;
+        }
+        // Esc снимает захват, пока клавиша хода ещё зажата. Повторно не захватываем.
+        if (this._lockSuppressed || document.pointerLockElement === canvas || !this._overCanvas || this._lockPending) return;
+        this.#readAngles();
+        this._lockPending = true;
+        const request = canvas.requestPointerLock?.();
+        Promise.resolve(request).finally(() => { this._lockPending = false; });
+    }
+
+    #onPointerLock() {
+        const canvas = this.controls.domElement;
+        if (document.pointerLockElement !== canvas && this._dirs.size > 0) this._lockSuppressed = true;
     }
 
     #onPointerUp(event) {
@@ -255,6 +298,7 @@ export class KeyboardControls {
 
         if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
             this._dirs.add('down');
+            this.#syncPointerLock();
             return;
         }
 
@@ -262,19 +306,23 @@ export class KeyboardControls {
         if (!dir) return;
         this._dirs.add(dir);
         event.preventDefault();
+        this.#syncPointerLock();
     }
 
     #onKeyUp(event) {
         if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
             if (!event.shiftKey) this._dirs.delete('down');
+            this.#syncPointerLock();
             return;
         }
         const dir = DIRECTIONS[event.code];
         if (dir) this._dirs.delete(dir);
+        this.#syncPointerLock();
     }
 
     #release() {
         this._dirs.clear();
+        this.#syncPointerLock();
     }
 
     #isTyping(event) {

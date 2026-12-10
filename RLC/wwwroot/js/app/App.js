@@ -2,7 +2,7 @@
 import { SceneSetup } from '../core/SceneSetup.js';
 import { InputRouter } from '../core/InputRouter.js?v=6';
 import { RenderLoop } from '../core/RenderLoop.js';
-import { KeyboardControls } from '../core/KeyboardControls.js?v=6';
+import { KeyboardControls } from '../core/KeyboardControls.js?v=7';
 import { TerminalRegistry } from '../core/TerminalRegistry.js';
 import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=6';
@@ -183,7 +183,7 @@ export class App {
         window.devices.presetUI = presetUI;
 
         try {
-            const { UIManager } = await import('../ui/UIManager.js?v=6');
+            const { UIManager } = await import('../ui/UIManager.js?v=7');
             const ui = new UIManager({ generator, rlcBoard, oscilloscope, cableManager, simManager, keyboard });
             ui.mount(document.body);
             window.devices.ui = ui;
