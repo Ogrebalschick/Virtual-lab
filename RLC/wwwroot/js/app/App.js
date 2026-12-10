@@ -2,6 +2,7 @@
 import { SceneSetup } from '../core/SceneSetup.js';
 import { InputRouter } from '../core/InputRouter.js';
 import { RenderLoop } from '../core/RenderLoop.js';
+import { KeyboardControls } from '../core/KeyboardControls.js';
 import { TerminalRegistry } from '../core/TerminalRegistry.js';
 import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js';
@@ -165,12 +166,14 @@ export class App {
 
         capObjectTextures(scene.scene);
 
+        const keyboard = new KeyboardControls(scene.camera, scene.controls);
         loop.add(cableManager);
         loop.add(simManager);
+        loop.add(keyboard);
         loop.start();
 
         document.body.appendChild(scene.canvas);
-        window.devices = { generator, rlcBoard, cableManager, oscilloscope, simManager, collisionWorld };
+        window.devices = { generator, rlcBoard, cableManager, oscilloscope, simManager, collisionWorld, keyboard };
 
         await cableManager.setupStandardCircuit();
 
