@@ -7,7 +7,7 @@ import { TerminalRegistry } from '../core/TerminalRegistry.js?v=1';
 import { ModelLoader, capObjectTextures, applyInstrumentShadows } from '../loaders/ModelLoader.js?v=2';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=8';
 import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=11';
-import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=8';
+import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=9';
 import { CableManager } from '../cables/CableManager.js?v=10';
 import { TerminalSelector } from '../cables/TerminalSelector.js?v=6';
 import { STATIC_MODELS } from '../config/models.js';

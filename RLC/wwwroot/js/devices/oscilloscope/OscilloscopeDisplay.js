@@ -20,14 +20,28 @@ export class OscilloscopeDisplay {
 
         const screenMesh = model.getObjectByName('Screen');
         if (screenMesh) {
-            screenMesh.material = (Array.isArray(screenMesh.material) ? screenMesh.material[0] : screenMesh.material).clone();
-            screenMesh.material.map = this.texture;
-            screenMesh.material.emissive = new THREE.Color(0xffffff);
-            screenMesh.material.emissiveMap = this.texture;
-            screenMesh.material.emissiveIntensity = 1.2;
-            screenMesh.material.needsUpdate = true;
-            this.screenMaterial = screenMesh.material;
+            const source = Array.isArray(screenMesh.material) ? screenMesh.material[0] : screenMesh.material;
+            const mat = source.clone();
+            // У материала экрана цвет 0,0,0: карта умножается на него и пропадает.
+            // Плоскость совпадает с корпусом, поэтому её нужно выдвинуть вперёд.
+            mat.color.set(0xffffff);
+            mat.map = this.texture;
+            mat.emissive = new THREE.Color(0xffffff);
+            mat.emissiveMap = this.texture;
+            mat.emissiveIntensity = 1.2;
+            mat.metalness = 0;
+            mat.roughness = 0.35;
+            mat.side = THREE.DoubleSide;
+            mat.toneMapped = false;
+            mat.polygonOffset = true;
+            mat.polygonOffsetFactor = -2;
+            mat.polygonOffsetUnits = -2;
+            mat.needsUpdate = true;
+            screenMesh.material = mat;
+            screenMesh.renderOrder = 2;
+            this.screenMaterial = mat;
             this.screenMesh = screenMesh;
+            this.draw(0, 0, 0, 1, 'None', false, true, true, false, 0, true, 1, 2, 'Sine_Wave');
         }
     }
 

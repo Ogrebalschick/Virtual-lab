@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import { OscilloscopeDisplay } from './OscilloscopeDisplay.js?v=2';
+import { OscilloscopeDisplay } from './OscilloscopeDisplay.js?v=3';
 import { KnobController } from '../generator/KnobController.js';
 import { resolveSnap } from '../../config/snapPresets.js';
 import { findAncestor, objectsByName, raycastFirst } from '../../core/pointerPick.js';
