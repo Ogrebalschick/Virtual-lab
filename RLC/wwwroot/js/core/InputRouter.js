@@ -19,7 +19,10 @@
         canvas.addEventListener('pointerdown', (e) => {
             this.scene.updateMouse(e);
             for (const h of this.handlers) {
-                if (h.onPointerDown?.(e, this.scene.raycaster, this.scene.mouse)) return;
+                if (h.onPointerDown?.(e, this.scene.raycaster, this.scene.mouse)) {
+                    e.rlcHandled = true;
+                    return;
+                }
             }
         });
 

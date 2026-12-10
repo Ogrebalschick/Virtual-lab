@@ -4,6 +4,9 @@ const SPEED = 32;
 const MAX_DT = 0.05;
 const BOUNDS = { minX: -80, maxX: 80, minZ: -45, maxZ: 45 };
 const CAMERA_Y = { min: 0.5, max: 80 };
+const LOOK_SPEED = 0.0028;
+const LOOK_DISTANCE = 1;
+const PITCH_LIMIT = Math.PI / 2 - 0.02;
 
 const DIRECTIONS = {
     KeyW: 'forward',
@@ -17,33 +20,67 @@ const DIRECTIONS = {
     Space: 'up',
 };
 
-// Сдвигает камеру и точку орбиты вместе. Мышь по-прежнему крутит OrbitControls.
+// В режиме «мышь и клавиатура» камера ходит от первого лица.
+// Левая кнопка крутит взгляд на месте, орбита вокруг стенда при этом выключена.
 export class KeyboardControls {
     constructor(camera, controls) {
         this.camera = camera;
         this.controls = controls;
         this.speed = SPEED;
-        this.enabled = true;
+        this.enabled = false;
 
         this._dirs = new Set();
         this._last = performance.now();
+        this._looking = false;
+        this._lastX = 0;
+        this._lastY = 0;
+        this._yaw = 0;
+        this._pitch = 0;
+        this._savedDistance = 40;
 
         this._forward = new THREE.Vector3();
         this._right = new THREE.Vector3();
         this._delta = new THREE.Vector3();
         this._up = new THREE.Vector3(0, 1, 0);
+        this._euler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+        this._orbit = {
+            enableRotate: controls.enableRotate,
+            enableZoom: controls.enableZoom,
+            enablePan: controls.enablePan,
+            minPolarAngle: controls.minPolarAngle,
+            maxPolarAngle: controls.maxPolarAngle,
+        };
 
         this._onKeyDown = (event) => this.#onKeyDown(event);
         this._onKeyUp = (event) => this.#onKeyUp(event);
-        this._onRelease = () => this.#release();
+        this._onRelease = () => {
+            this.#release();
+            this.#endLook();
+        };
         this._onVisibility = () => {
-            if (document.hidden) this.#release();
+            if (document.hidden) this._onRelease();
+        };
+        this._onPointerDown = (event) => this.#onPointerDown(event);
+        this._onPointerMove = (event) => this.#onPointerMove(event);
+        this._onPointerUp = (event) => this.#onPointerUp(event);
+
+        const nativeUpdate = controls.update.bind(controls);
+        controls.update = () => {
+            if (this.enabled) {
+                this.#placeTarget(LOOK_DISTANCE);
+                return;
+            }
+            nativeUpdate();
         };
 
         window.addEventListener('keydown', this._onKeyDown);
         window.addEventListener('keyup', this._onKeyUp);
         window.addEventListener('blur', this._onRelease);
         document.addEventListener('visibilitychange', this._onVisibility);
+        window.addEventListener('pointerdown', this._onPointerDown);
+        window.addEventListener('pointermove', this._onPointerMove);
+        window.addEventListener('pointerup', this._onPointerUp);
     }
 
     update() {
@@ -81,6 +118,101 @@ export class KeyboardControls {
         this.#clampHeight();
     }
 
+    setEnabled(value) {
+        const next = Boolean(value);
+        if (next === this.enabled) return;
+        this.enabled = next;
+        if (next) this.#enterFly();
+        else {
+            this.#release();
+            this.#exitFly();
+        }
+    }
+
+    #enterFly() {
+        const dist = this.camera.position.distanceTo(this.controls.target);
+        this._savedDistance = THREE.MathUtils.clamp(dist || 40, 8, 140);
+        this.controls.enableRotate = false;
+        this.controls.enableZoom = false;
+        this.controls.enablePan = false;
+        this.controls.minPolarAngle = 0.001;
+        this.controls.maxPolarAngle = Math.PI - 0.001;
+        this.#readAngles();
+        this.#placeTarget(LOOK_DISTANCE);
+    }
+
+    #exitFly() {
+        this.#endLook();
+        const controls = this.controls;
+        controls.enableRotate = this._orbit.enableRotate;
+        controls.enableZoom = this._orbit.enableZoom;
+        controls.enablePan = this._orbit.enablePan;
+        controls.minPolarAngle = this._orbit.minPolarAngle;
+        controls.maxPolarAngle = this._orbit.maxPolarAngle;
+        // Орбита не умеет смотреть выше горизонта цели. Чуть опускаем взгляд, не сдвигая камеру.
+        const limit = this._orbit.maxPolarAngle - Math.PI / 2;
+        if (this._pitch > limit) this._pitch = limit;
+        this.#applyLook();
+        this.#placeTarget(this._savedDistance || 40);
+    }
+
+    #onPointerDown(event) {
+        if (!this.enabled || !this.controls.enabled) return;
+        if (event.button !== 0 || event.rlcHandled) return;
+        if (event.target !== this.controls.domElement) return;
+        this._looking = true;
+        this._lastX = event.clientX;
+        this._lastY = event.clientY;
+        this.#readAngles();
+        this.controls.domElement.style.cursor = 'grabbing';
+    }
+
+    #onPointerMove(event) {
+        if (!this._looking) return;
+        if (!this.enabled || !this.controls.enabled) {
+            this.#endLook();
+            return;
+        }
+        const dx = event.clientX - this._lastX;
+        const dy = event.clientY - this._lastY;
+        this._lastX = event.clientX;
+        this._lastY = event.clientY;
+        this._yaw += dx * LOOK_SPEED;
+        this._pitch -= dy * LOOK_SPEED;
+        this._pitch = THREE.MathUtils.clamp(this._pitch, -PITCH_LIMIT, PITCH_LIMIT);
+        this.#applyLook();
+    }
+
+    #onPointerUp(event) {
+        if (event.button !== 0) return;
+        this.#endLook();
+    }
+
+    #endLook() {
+        if (!this._looking && this.controls.domElement.style.cursor !== 'grabbing') return;
+        this._looking = false;
+        if (this.controls.domElement.style.cursor === 'grabbing') {
+            this.controls.domElement.style.cursor = '';
+        }
+    }
+
+    #readAngles() {
+        this._euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
+        this._pitch = this._euler.x;
+        this._yaw = this._euler.y;
+    }
+
+    #applyLook() {
+        this._euler.set(this._pitch, this._yaw, 0, 'YXZ');
+        this.camera.quaternion.setFromEuler(this._euler);
+        this.#placeTarget(LOOK_DISTANCE);
+    }
+
+    #placeTarget(distance) {
+        this.camera.getWorldDirection(this._forward);
+        this.controls.target.copy(this.camera.position).addScaledVector(this._forward, distance);
+    }
+
     #groundBasis() {
         this.camera.getWorldDirection(this._forward);
         this._forward.y = 0;
@@ -114,11 +246,6 @@ export class KeyboardControls {
         if (oy === 0) return;
         cam.y += oy;
         this.controls.target.y += oy;
-    }
-
-    setEnabled(value) {
-        this.enabled = Boolean(value);
-        if (!this.enabled) this.#release();
     }
 
     #onKeyDown(event) {

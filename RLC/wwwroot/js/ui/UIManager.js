@@ -2,7 +2,7 @@
 import { formatHz, formatOhm, formatV, inputNum, num } from './format.js';
 import { f0Of, qTheory, speakerLinks } from './analysis.js';
 import { ensureKatexCss, html, renderMath } from './katexView.js';
-import { panelTemplate } from './panelTemplate.js?v=3';
+import { panelTemplate } from './panelTemplate.js?v=4';
 import { capturePoint, deletePoint, exportCsv, persist, printReport, renderPoints, resetJournal, restore } from './journal.js';
 import { clearSaved, curvesFor, drawChart, ensureChart, renderSweepTable, saveSweep, updateCompare } from './charts.js';
 import { applyLC, assemble, calcQ1, calcQ2, findResonance, powerOn, setProbe, setR, sweep, takeLive, useDfHint } from './experiments.js';
@@ -102,7 +102,7 @@ export class UIManager {
         if (document.querySelector('link[data-rlc-ui]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = 'css/ui-panel.css?v=3';
+        link.href = 'css/ui-panel.css?v=4';
         link.dataset.rlcUi = '1';
         document.head.appendChild(link);
     }
