@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 const SPEED = 32;
-const FAST_MULTIPLIER = 2;
 const MAX_DT = 0.05;
 const BOUNDS = { minX: -80, maxX: 80, minZ: -45, maxZ: 45 };
+const CAMERA_Y = { min: 0.5, max: 80 };
 
 const DIRECTIONS = {
     KeyW: 'forward',
@@ -14,6 +14,7 @@ const DIRECTIONS = {
     ArrowLeft: 'left',
     KeyD: 'right',
     ArrowRight: 'right',
+    Space: 'up',
 };
 
 // Сдвигает камеру и точку орбиты вместе. Мышь по-прежнему крутит OrbitControls.
@@ -24,7 +25,6 @@ export class KeyboardControls {
         this.speed = SPEED;
 
         this._dirs = new Set();
-        this._fast = false;
         this._last = performance.now();
 
         this._forward = new THREE.Vector3();
@@ -51,25 +51,33 @@ export class KeyboardControls {
         this._last = now;
 
         if (!this.controls.enabled || this._dirs.size === 0) return;
-        if (!this.#groundBasis()) return;
 
         let x = 0;
+        let y = 0;
         let z = 0;
         if (this._dirs.has('forward')) z += 1;
         if (this._dirs.has('back')) z -= 1;
         if (this._dirs.has('right')) x += 1;
         if (this._dirs.has('left')) x -= 1;
+        if (this._dirs.has('up')) y += 1;
+        if (this._dirs.has('down')) y -= 1;
+        if (x === 0 && y === 0 && z === 0) return;
 
-        const len = Math.hypot(x, z);
-        if (len === 0) return;
-
-        const step = this.speed * (this._fast ? FAST_MULTIPLIER : 1) * dt / len;
-        this._delta.copy(this._right).multiplyScalar(x * step);
-        this._delta.addScaledVector(this._forward, z * step);
+        this._delta.set(0, 0, 0);
+        const horiz = Math.hypot(x, z);
+        if (horiz > 0 && this.#groundBasis()) {
+            const step = this.speed * dt / horiz;
+            this._delta.addScaledVector(this._right, x * step);
+            this._delta.addScaledVector(this._forward, z * step);
+        }
+        // Вверх и вниз — по мировой оси, даже если взгляд в сторону или зажаты WASD.
+        if (y !== 0) this._delta.y = y * this.speed * dt;
+        if (this._delta.lengthSq() === 0) return;
 
         this.camera.position.add(this._delta);
         this.controls.target.add(this._delta);
         this.#clampTarget();
+        this.#clampHeight();
     }
 
     #groundBasis() {
@@ -99,12 +107,20 @@ export class KeyboardControls {
         this.camera.position.z += oz;
     }
 
+    #clampHeight() {
+        const cam = this.camera.position;
+        const oy = THREE.MathUtils.clamp(cam.y, CAMERA_Y.min, CAMERA_Y.max) - cam.y;
+        if (oy === 0) return;
+        cam.y += oy;
+        this.controls.target.y += oy;
+    }
+
     #onKeyDown(event) {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (this.#isTyping(event)) return;
 
         if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
-            this._fast = true;
+            this._dirs.add('down');
             return;
         }
 
@@ -116,7 +132,7 @@ export class KeyboardControls {
 
     #onKeyUp(event) {
         if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
-            this._fast = event.shiftKey;
+            if (!event.shiftKey) this._dirs.delete('down');
             return;
         }
         const dir = DIRECTIONS[event.code];
@@ -125,7 +141,6 @@ export class KeyboardControls {
 
     #release() {
         this._dirs.clear();
-        this._fast = false;
     }
 
     #isTyping(event) {
