@@ -191,7 +191,7 @@ export class KeyboardControls {
         const keySteer = this._dirs.size > 0 && (locked || event.target === canvas);
         if (keySteer) this.#syncPointerLock();
         if (!this._looking && !keySteer) return;
-        const dx = keySteer ? (event.movementX || 0) : event.clientX - this._lastX;
+        const dx = keySteer ? -(event.movementX || 0) : event.clientX - this._lastX;
         const dy = keySteer ? (event.movementY || 0) : event.clientY - this._lastY;
         this._lastX = event.clientX;
         this._lastY = event.clientY;
