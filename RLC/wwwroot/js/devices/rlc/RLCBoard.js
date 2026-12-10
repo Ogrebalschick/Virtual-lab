@@ -71,11 +71,10 @@ export class RLCBoard {
         this.pickTargets = this.rKnob ? [this.rKnob] : [];
     }
 
-    // Ряд слева направо: L, R, C. Группа стоит в центре ряда, низ каждой платы — на surfaceY.
-    layoutRow({ centerX = 3.3, centerZ = 18, surfaceY = -1.5, gap = 2, scale = 18 } = {}) {
+    // Ряд слева направо в порядке order. Группа стоит в центре ряда, низ каждой платы — на surfaceY.
+    layoutRow({ centerX = 3.3, centerZ = 18, surfaceY = -1.5, gap = 2, scale = 18, order = ['L', 'R', 'C'], log = false } = {}) {
         if (!this.model) return;
 
-        const order = ['L', 'R', 'C'];
         this.model.rotation.set(0, 0, 0);
         this.model.scale.setScalar(scale);
         this.model.position.set(centerX, 0, centerZ);
@@ -110,7 +109,10 @@ export class RLCBoard {
         }
 
         this.model.updateMatrixWorld(true);
-        for (const id of order) this.#logBox(id);
+        this.layout = { centerX, centerZ, surfaceY, gap, scale, order: order.slice() };
+        if (log) {
+            for (const id of order) this.#logBox(id);
+        }
     }
 
     #logBox(id) {

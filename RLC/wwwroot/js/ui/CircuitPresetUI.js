@@ -1,23 +1,25 @@
 /**
  * CircuitPresetUI
- * Нижний оверлей: ComponentRail — DnD-дорожка порядка C/L/R.
- * Кнопки выбора CH2 и индикатор динамика убраны.
+ * Нижний оверлей: ComponentRail — порядок плат на столе слева направо.
+ * Провода не собирает: их студент подключает сам.
  *
  * Используется в App.js:
- *   const presetUI = new CircuitPresetUI(cableManager);
+ *   const presetUI = new CircuitPresetUI(rlcBoard, cableManager);
  *   presetUI.mount(document.body);
  */
 export class CircuitPresetUI {
     /**
+     * @param {object} board
      * @param {object} cableManager
      */
-    constructor(cableManager) {
+    constructor(board, cableManager) {
+        this.board = board;
         this.cm = cableManager;
         this._activePreset = null;
     }
 
     mount(parent = document.body) {
-        this._railUI = new ComponentRail(this.cm, this);
+        this._railUI = new ComponentRail(this.board, this.cm, this);
         this._railUI.mount(parent);
     }
 
@@ -34,27 +36,22 @@ export class CircuitPresetUI {
 // ─────────────────────────────────────────────────────────────────────────────
 /**
  * ComponentRail
- * Горизонтальная дорожка с перетаскиваемыми чипами C / L / R.
- *
- * Позволяет студенту:
- *   • Менять порядок компонентов перетаскиванием (C→L→R, L→C→R и т.д.)
- *   • Двойным кликом отключать компонент из цепи (режимы CL, CR, LR)
- *
- * При каждом изменении порядка/состава вызывает
- * `cableManager.setupCircuitPresetOrdered(active)`.
+ * Горизонтальная дорожка с перетаскиваемыми чипами L / R / C.
+ * Порядок слева направо — расстановка плат на столе.
  */
 export class ComponentRail {
     /**
+     * @param {object} board
      * @param {object} cableManager
      * @param {CircuitPresetUI|null} presetUI
      */
-    constructor(cableManager, presetUI = null) {
+    constructor(board, cableManager, presetUI = null) {
+        this.board     = board;
         this.cm        = cableManager;
         this.presetUI  = presetUI;
-        this.order     = ['C', 'L', 'R'];               // текущий порядок
-        this.active    = new Set(['C', 'L', 'R']);       // включённые компоненты
+        this.order     = ['L', 'R', 'C'];
         this._rail     = null;
-        this._dragSrc  = null;                           // перетаскиваемый компонент
+        this._dragSrc  = null;
     }
 
     mount(parent = document.body) {
@@ -114,8 +111,7 @@ export class ComponentRail {
                 chain.appendChild(arrow);
             }
 
-            const isActive = this.active.has(comp);
-            const chip = this._makeChip(comp, isActive);
+            const chip = this._makeChip(comp);
             chain.appendChild(chip);
         });
 
@@ -124,20 +120,20 @@ export class ComponentRail {
         // Подсказка
         const hint = document.createElement('span');
         hint.style.cssText = 'margin-left: 10px; font-size: 11px; color: #3c4452;';
-        hint.textContent = '(тащи · дбл-клик вкл/выкл)';
+        hint.textContent = '(перетащи)';
         rail.appendChild(hint);
     }
 
     // ─── Создание чипа ───────────────────────────────────────────────────────
 
-    _makeChip(comp, isActive) {
+    _makeChip(comp) {
         const chip = document.createElement('div');
         chip.dataset.comp = comp;
         chip.draggable = true;
 
-        const borderColor  = isActive ? 'rgba(255,193,77,0.5)'  : 'rgba(255,255,255,0.1)';
-        const bgColor      = isActive ? 'rgba(255,193,77,0.15)' : 'rgba(255,255,255,0.04)';
-        const textColor    = isActive ? '#ffc14d'               : '#3c4452';
+        const borderColor  = 'rgba(255,193,77,0.5)';
+        const bgColor      = 'rgba(255,193,77,0.15)';
+        const textColor    = '#ffc14d';
 
         chip.style.cssText = `
             padding: 4px 10px;
@@ -151,17 +147,6 @@ export class ComponentRail {
             transition: border-color 0.1s, opacity 0.1s;
         `;
         chip.textContent = comp;
-
-        // Двойной клик — включить / выключить компонент
-        chip.addEventListener('dblclick', () => {
-            if (this.active.has(comp)) {
-                if (this.active.size > 1) this.active.delete(comp);
-            } else {
-                this.active.add(comp);
-            }
-            this._applyPreset();
-            this._render();
-        });
 
         // ── Drag-and-Drop ──────────────────────────────────────────────────
 
@@ -213,13 +198,17 @@ export class ComponentRail {
     // ─── Применить пресет по текущему порядку ────────────────────────────────
 
     _applyPreset() {
-        const active = this.order.filter(c => this.active.has(c));
-        if (!active.length) return;
-
+        const saved = this.board?.layout;
+        if (!this.board?.layoutRow) return;
+        this.board.layoutRow({
+            centerX: saved?.centerX,
+            centerZ: saved?.centerZ,
+            surfaceY: saved?.surfaceY,
+            gap: saved?.gap,
+            scale: saved?.scale,
+            order: this.order.slice(),
+        });
+        this.cm?.resnapCables?.();
         this.presetUI?._setActivePreset(null);
-
-        if (typeof this.cm.setupCircuitPresetOrdered === 'function') {
-            this.cm.setupCircuitPresetOrdered(active);
-        }
     }
 }

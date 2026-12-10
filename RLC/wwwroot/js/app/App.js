@@ -6,15 +6,15 @@ import { KeyboardControls } from '../core/KeyboardControls.js?v=12';
 import { TerminalRegistry } from '../core/TerminalRegistry.js?v=1';
 import { ModelLoader, capObjectTextures, applyInstrumentShadows } from '../loaders/ModelLoader.js?v=2';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=8';
-import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=10';
+import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=11';
 import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=8';
-import { CableManager } from '../cables/CableManager.js?v=8';
+import { CableManager } from '../cables/CableManager.js?v=9';
 import { TerminalSelector } from '../cables/TerminalSelector.js?v=6';
 import { STATIC_MODELS } from '../config/models.js';
 import { resolveSnap } from '../config/snapPresets.js';
 import { CollisionWorld } from '../cables/CollisionWorld.js';
 import { SimulationManager } from './SimulationManager.js?v=2';
-import { CircuitPresetUI } from '../ui/CircuitPresetUI.js';
+import { CircuitPresetUI } from '../ui/CircuitPresetUI.js?v=1';
 
 export class App {
     async boot() {
@@ -89,6 +89,8 @@ export class App {
             surfaceY: window._tableSurfaceY ?? -1.5,
             gap: 2,
             scale: S,
+            order: ['L', 'R', 'C'],
+            log: true,
         });
         applyInstrumentShadows(rlcBoard.model);
 
@@ -179,7 +181,7 @@ export class App {
         // await cableManager.setupStandardCircuit();
 
         // Дорожка порядка компонентов
-        const presetUI = new CircuitPresetUI(cableManager);
+        const presetUI = new CircuitPresetUI(rlcBoard, cableManager);
         presetUI.mount(document.body);
         window.devices.presetUI = presetUI;
 

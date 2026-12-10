@@ -86,6 +86,26 @@ export class CableManager {
         return { ok: !!created, shared: occupied };
     }
 
+    resnapCables() {
+        if (!this.cables.length) return;
+        for (const c of this.cables) {
+            if (c.term1) this.#placePlug(c.plug1, c.term1);
+            if (c.term2) this.#placePlug(c.plug2, c.term2);
+        }
+        this.settleAll();
+    }
+
+    #placePlug(plug, terminal) {
+        const snap = this.getSnapData(terminal);
+        const termQuat = new THREE.Quaternion();
+        terminal.getWorldQuaternion(termQuat);
+        const offset = snap.offset.clone().multiplyScalar(6);
+        plug.position.copy(snap.pos).add(offset.applyQuaternion(termQuat));
+        plug.quaternion.copy(termQuat).multiply(
+            new THREE.Quaternion().setFromEuler(snap.rotation)
+        );
+    }
+
     getSnapData(terminal) {
         const pos = new THREE.Vector3();
         terminal.getWorldPosition(pos);
