@@ -177,8 +177,8 @@ export class App {
 
         await cableManager.setupStandardCircuit();
 
-        // CH2-переключатель, индикатор динамика и дорожка порядка компонентов
-        const presetUI = new CircuitPresetUI(cableManager, simManager);
+        // Дорожка порядка компонентов
+        const presetUI = new CircuitPresetUI(cableManager);
         presetUI.mount(document.body);
         window.devices.presetUI = presetUI;
 
