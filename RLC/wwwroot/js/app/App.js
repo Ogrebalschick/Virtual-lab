@@ -175,7 +175,8 @@ export class App {
         document.body.appendChild(scene.canvas);
         window.devices = { generator, rlcBoard, cableManager, oscilloscope, simManager, collisionWorld, keyboard };
 
-        await cableManager.setupStandardCircuit();
+        // Студент собирает схему сам: готовая схема при старте не подключается.
+        // await cableManager.setupStandardCircuit();
 
         // Дорожка порядка компонентов
         const presetUI = new CircuitPresetUI(cableManager);
