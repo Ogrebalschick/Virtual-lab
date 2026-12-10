@@ -6,18 +6,16 @@
     }
 
     isCircuitClosed() {
-        const hasWire = (a, b) => this.currentConnections.some(c =>
-            (c[0] === a && c[1] === b) || (c[1] === a && c[0] === b)
+        const hasSuffix = (suffix, exact) => this.currentConnections.some(c =>
+            (c[0]?.endsWith(suffix) && c[1] === exact) ||
+            (c[1]?.endsWith(suffix) && c[0] === exact)
         );
 
-        // 1. Генератор -> RLC (Плюс и Минус)
-        const genOut = hasWire('Red_Left_Clemma', 'Input_Red_Clemma');
-        const genGnd = hasWire('Black_Clemma_Right', 'Input_Black_Clemma');
+        const genOut = hasSuffix('_Input_Plus', 'Red_Left_Clemma');
+        const genGnd = hasSuffix('_Input_Minus', 'Black_Clemma_Right');
+        const spkOut = hasSuffix('_Spk_Plus', 'Red_Clemma');
+        const spkGnd = hasSuffix('_Spk_Minus', 'Black_Clemma');
 
-        // 2. RLC -> Динамик (Плюс и МИНУС)
-        const rlcOut = hasWire('Output_Red_Clemma', 'Red_Clemma');
-        const rlcGnd = hasWire('Output_Black_Clemma', 'Black_Clemma'); // <--- ДОБАВЛЕНО
-
-        return genOut && genGnd && rlcOut && rlcGnd;
+        return genOut && genGnd && spkOut && spkGnd;
     }
 }

@@ -1,6 +1,6 @@
 ﻿import * as THREE from 'three';
 import { createCable, CABLE_SETTINGS } from './CablePhysics.js';
-import { CircuitValidator } from './CircuitValidator.js';
+import { CircuitValidator } from './CircuitValidator.js?v=2';
 
 export class CableManager {
     constructor({ scene, camera, controls, registry, collisionWorld = null }) {
@@ -95,18 +95,10 @@ export class CableManager {
     }
 
     async setupStandardCircuit() {
-        const allTerms = this.registry.all();
-        const find = (name) => {
-            const term = allTerms.find(t => t.name === name);
-            if (!term) console.warn(`ВНИМАНИЕ: Клемма "${name}" не найдена в 3D-модели!`);
-            return term;
-        };
-        await this.createCableBetween(find('Red_Left_Clemma'), find('Input_Red_Clemma'));
-        await this.createCableBetween(find('Black_Clemma_Right'), find('Input_Black_Clemma'));
-        await this.createCableBetween(find('Output_Red_Clemma'), find('Red_Clemma'));
-        await this.createCableBetween(find('Output_Black_Clemma'), find('Black_Clemma'));
-        await this.createCableBetween(find('Red_Right_Clemma'), find('CH1_INPUT'));
-        await this.createCableBetween(find('C_Red_Clemma'), find('CH2_INPUT'));
+        await this.setupCircuitPresetOrdered(['C', 'L', 'R']);
+        const t = (name) => this.findTerminal(name);
+        await this.createCableBetween(t('Red_Right_Clemma'), t('CH1_INPUT'));
+        await this.createCableBetween(t('C_CH2'), t('CH2_INPUT'));
         this.settleAll();
         console.log('Попытка сборки стандартной схемы завершена.');
     }
@@ -227,29 +219,27 @@ export class CableManager {
         c.cable.endTargetDir.set(0, 0, 1).applyQuaternion(c.plug2.quaternion).negate();
     }
 
-    // Произвольный порядок активных компонентов (задача #10 — ComponentRail)
+    // Порядок активных плат: генератор → Input, Out → Input следующей, Spk последней → динамик.
     async setupCircuitPresetOrdered(components) {
         this.clearAll();
-        const t = (name) => this.findTerminal(name);
-
-        const redMap   = { C: 'C_Red_Clemma',   L: 'L_Red_Clemma',   R: 'R_Red_Clemma'   };
-        const blackMap = { C: 'C_Black_Clemma',  L: 'L_Black_Clemma', R: 'R_Black_Clemma' };
-
         if (!components || !components.length) return;
 
-        await this.createCableBetween(t('Input_Red_Clemma'),   t(redMap[components[0]]));
-        await this.createCableBetween(t('Input_Black_Clemma'), t('Output_Black_Clemma'));
+        const t = (name) => this.findTerminal(name);
+        const first = components[0];
+        const last = components[components.length - 1];
+
+        await this.createCableBetween(t('Red_Left_Clemma'), t(`${first}_Input_Plus`));
+        await this.createCableBetween(t('Black_Clemma_Right'), t(`${first}_Input_Minus`));
 
         for (let i = 0; i < components.length - 1; i++) {
-            const tA = t(blackMap[components[i]]);
-            const tB = t(redMap[components[i + 1]]);
-            if (tA && tB) await this.createCableBetween(tA, tB);
+            const a = components[i];
+            const b = components[i + 1];
+            await this.createCableBetween(t(`${a}_Out_Plus`), t(`${b}_Input_Plus`));
+            await this.createCableBetween(t(`${a}_Out_Minus`), t(`${b}_Input_Minus`));
         }
 
-        await this.createCableBetween(
-            t(blackMap[components[components.length - 1]]),
-            t('Output_Red_Clemma')
-        );
+        await this.createCableBetween(t(`${last}_Spk_Plus`), t('Red_Clemma'));
+        await this.createCableBetween(t(`${last}_Spk_Minus`), t('Black_Clemma'));
         this.settleAll();
     }
 }

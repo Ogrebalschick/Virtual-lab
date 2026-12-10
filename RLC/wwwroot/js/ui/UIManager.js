@@ -1,11 +1,11 @@
 ﻿import { RLCPhysics } from '../physics/RLCPhysics.js';
 import { formatHz, formatOhm, formatV, inputNum, num } from './format.js';
-import { f0Of, qTheory, speakerLinks } from './analysis.js';
+import { f0Of, qTheory, speakerLinks } from './analysis.js?v=2';
 import { ensureKatexCss, html, renderMath } from './katexView.js';
 import { panelTemplate } from './panelTemplate.js?v=7';
 import { capturePoint, deletePoint, exportCsv, persist, printReport, renderPoints, resetJournal, restore } from './journal.js';
 import { clearSaved, curvesFor, drawChart, ensureChart, renderSweepTable, saveSweep, updateCompare } from './charts.js';
-import { applyLC, assemble, calcQ1, calcQ2, findResonance, powerOn, setProbe, setR, sweep, takeLive, useDfHint } from './experiments.js';
+import { applyLC, assemble, calcQ1, calcQ2, findResonance, powerOn, setProbe, setR, sweep, takeLive, useDfHint } from './experiments.js?v=2';
 
 const CONTROL_MODE_KEY = 'rlc-control-mode';
 

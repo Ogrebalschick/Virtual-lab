@@ -1,6 +1,6 @@
 ﻿export const STORAGE_KEY = 'rlc-lab25-v1';
 export const CHART_URL = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.6/auto/+esm';
-export const PROBE = { C: 'C_Red_Clemma', LC: 'Output_Red_Clemma' };
+export const PROBE = { C: 'C_CH2' };
 export const COLORS = ['#5ce1ff', '#c4a1ff', '#ffc14d', '#5ddeaf', '#ff8d8d'];
 
 export function sleep(ms) {
@@ -87,10 +87,13 @@ export function isSweep(s) {
 }
 
 export function speakerLinks(cables) {
-    const has = (a, b) => (cables || []).some((c) =>
-        (c.term1?.name === a && c.term2?.name === b)
-        || (c.term1?.name === b && c.term2?.name === a));
-    const signal = has('Output_Red_Clemma', 'Red_Clemma');
-    const ground = has('Output_Black_Clemma', 'Black_Clemma');
+    const hasSuffix = (suffix, exact) => (cables || []).some((c) => {
+        const a = c.term1?.name;
+        const b = c.term2?.name;
+        if (!a || !b) return false;
+        return (a.endsWith(suffix) && b === exact) || (b.endsWith(suffix) && a === exact);
+    });
+    const signal = hasSuffix('_Spk_Plus', 'Red_Clemma');
+    const ground = hasSuffix('_Spk_Minus', 'Black_Clemma');
     return { signal, ground, ok: signal && ground };
 }

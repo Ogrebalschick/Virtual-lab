@@ -1,11 +1,15 @@
 ﻿import { RLCPhysics } from '../physics/RLCPhysics.js';
 
-function cableBetween(cables, a, b) {
-    return cables.some(c =>
-        (c.term1?.name === a && c.term2?.name === b) ||
-        (c.term1?.name === b && c.term2?.name === a)
-    );
+function cableToSuffix(cables, suffix, exact) {
+    return cables.some(c => {
+        const a = c.term1?.name;
+        const b = c.term2?.name;
+        if (!a || !b) return false;
+        return (a.endsWith(suffix) && b === exact) || (b.endsWith(suffix) && a === exact);
+    });
 }
+
+const CH2_SOURCE = { C_CH2: 'C', L_CH2: 'L', R_CH2: 'R' };
 
 export class SimulationManager {
     constructor(generator, rlcBoard, oscilloscope, cableManager) {
@@ -33,13 +37,7 @@ export class SimulationManager {
         if (!cable?.term1?.name || !cable?.term2?.name) return 'None';
 
         const otherTerm = cable.term1.name === 'CH2_INPUT' ? cable.term2.name : cable.term1.name;
-
-        if (otherTerm.includes('L_Red_Clemma')) return 'L';
-        if (otherTerm.includes('R_Red_Clemma')) return 'R';
-        if (otherTerm.includes('C_Red_Clemma')) return 'C';
-        if (otherTerm.includes('Output')) return 'LC';
-
-        return 'None';
+        return CH2_SOURCE[otherTerm] || 'None';
     }
 
     update() {
@@ -69,8 +67,8 @@ export class SimulationManager {
         else { ch2Label = ch2Source; }
 
         const cables = this.cableManager.cables;
-        const speakerSignal = cableBetween(cables, 'Output_Red_Clemma', 'Red_Clemma');
-        const speakerGround = cableBetween(cables, 'Output_Black_Clemma', 'Black_Clemma');
+        const speakerSignal = cableToSuffix(cables, '_Spk_Plus', 'Red_Clemma');
+        const speakerGround = cableToSuffix(cables, '_Spk_Minus', 'Black_Clemma');
         const rlcToSpeaker = speakerSignal && speakerGround;
 
         const isCircuitValid = this.cableManager.isCircuitValid();

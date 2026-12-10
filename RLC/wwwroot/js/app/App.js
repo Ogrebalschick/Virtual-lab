@@ -6,14 +6,14 @@ import { KeyboardControls } from '../core/KeyboardControls.js?v=10';
 import { TerminalRegistry } from '../core/TerminalRegistry.js';
 import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=6';
-import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=6';
+import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=7';
 import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=6';
-import { CableManager } from '../cables/CableManager.js?v=6';
+import { CableManager } from '../cables/CableManager.js?v=7';
 import { TerminalSelector } from '../cables/TerminalSelector.js?v=6';
 import { STATIC_MODELS } from '../config/models.js';
 import { resolveSnap } from '../config/snapPresets.js';
 import { CollisionWorld } from '../cables/CollisionWorld.js';
-import { SimulationManager } from './SimulationManager.js';
+import { SimulationManager } from './SimulationManager.js?v=1';
 import { CircuitPresetUI } from '../ui/CircuitPresetUI.js';
 
 export class App {
@@ -45,26 +45,52 @@ export class App {
                 '| pos=', generator.model.position.x.toFixed(2), generator.model.position.y.toFixed(2), generator.model.position.z.toFixed(2));
         }
 
-        // 2. Плата RLC
-        const rlcBoard = new RLCBoard({
-            scene: scene.scene, renderer: scene.renderer, camera: scene.camera,
-            controls: scene.controls, registry, loader,
-            position: { x: 3.3, y: 13.26, z: 18.0 },
-        });
-        await rlcBoard.load();
-        rlcBoard.model.scale.setScalar(S);
-        rlcBoard.model.position.set(3.3, 13.26, 18);
-        {
-            const _b = new THREE.Box3().setFromObject(rlcBoard.model);
-            console.log('[BBox] RLCBoard',
+        // 2. Стол — до плат, чтобы посадить их на столешницу
+        let tableModel = null;
+        try {
+            tableModel = await loader.load({
+                path: 'models/Table.glb',
+                position: { x: 0, y: 0, z: 0 },
+                scale: 1,
+            });
+            tableModel.scale.set(14.51, 6.0, 17.95);
+            tableModel.position.set(-61.83, -1.5, 1.37);
+            tableModel.traverse(c => {
+                if (c.isMesh) {
+                    c.castShadow = false;
+                    c.receiveShadow = true;
+                }
+            });
+            scene.scene.add(tableModel);
+
+            const _b = new THREE.Box3().setFromObject(tableModel);
+            window._tableSurfaceY = _b.max.y;
+            console.log('[BBox] Table',
                 'minX=', _b.min.x.toFixed(2), 'maxX=', _b.max.x.toFixed(2),
                 'minY=', _b.min.y.toFixed(2), 'maxY=', _b.max.y.toFixed(2),
                 'minZ=', _b.min.z.toFixed(2), 'maxZ=', _b.max.z.toFixed(2),
-                '| scale=', rlcBoard.model.scale.x, rlcBoard.model.scale.y, rlcBoard.model.scale.z,
-                '| pos=', rlcBoard.model.position.x.toFixed(2), rlcBoard.model.position.y.toFixed(2), rlcBoard.model.position.z.toFixed(2));
+                '| scale=', tableModel.scale.x, tableModel.scale.y, tableModel.scale.z,
+                '| pos=', tableModel.position.x.toFixed(2), tableModel.position.y.toFixed(2), tableModel.position.z.toFixed(2));
+        } catch (err) {
+            console.warn('Стол (Table.glb) не загружен:', err);
         }
 
-        // 3. Осциллограф
+        // 3. Платы L, C, R
+        const rlcBoard = new RLCBoard({
+            scene: scene.scene, renderer: scene.renderer, camera: scene.camera,
+            controls: scene.controls, registry, loader,
+            position: { x: 3.3, z: 18.0 },
+        });
+        await rlcBoard.load();
+        rlcBoard.layoutRow({
+            centerX: 3.3,
+            centerZ: 18,
+            surfaceY: window._tableSurfaceY ?? -1.5,
+            gap: 2,
+            scale: S,
+        });
+
+        // 4. Осциллограф
         const oscilloscope = new OscilloscopeDevice({
             scene: scene.scene, renderer: scene.renderer, camera: scene.camera,
             controls: scene.controls, registry, loader,
@@ -83,7 +109,7 @@ export class App {
                 '| pos=', oscilloscope.model.position.x.toFixed(2), oscilloscope.model.position.y.toFixed(2), oscilloscope.model.position.z.toFixed(2));
         }
 
-        // 4. Динамик
+        // 5. Динамик
         let speakerModel = null;
         const otherModels = STATIC_MODELS.filter(m => !m.path.includes('RLC') && !m.path.includes('Oscillator'));
         for (const cfg of otherModels) {
@@ -107,38 +133,6 @@ export class App {
             for (const t of cfg.terminals) {
                 registry.registerMany(loader.findTerminals(model, t.names), resolveSnap(t.snap));
             }
-        }
-
-        // 5. Стол
-        // Центр между генератором (x≈-35) и динамиком (x≈25) → x≈-5
-        let tableModel = null;
-        try {
-            tableModel = await loader.load({
-                path: 'models/Table.glb',
-                position: { x: 0, y: 0, z: 0 },
-                scale: 1,
-            });
-            tableModel.scale.set(14.51, 6.0, 17.95);
-            tableModel.position.set(-61.83, -1.5, 1.37);
-            tableModel.traverse(c => {
-                if (c.isMesh) {
-                    c.castShadow = false;
-                    c.receiveShadow = true;
-                }
-            });
-            scene.scene.add(tableModel);
-
-            // Временный полный BBox стола (X/Y/Z)
-            const _b = new THREE.Box3().setFromObject(tableModel);
-            window._tableSurfaceY = _b.max.y;
-            console.log('[BBox] Table',
-                'minX=', _b.min.x.toFixed(2), 'maxX=', _b.max.x.toFixed(2),
-                'minY=', _b.min.y.toFixed(2), 'maxY=', _b.max.y.toFixed(2),
-                'minZ=', _b.min.z.toFixed(2), 'maxZ=', _b.max.z.toFixed(2),
-                '| scale=', tableModel.scale.x, tableModel.scale.y, tableModel.scale.z,
-                '| pos=', tableModel.position.x.toFixed(2), tableModel.position.y.toFixed(2), tableModel.position.z.toFixed(2));
-        } catch (err) {
-            console.warn('Стол (Table.glb) не загружен:', err);
         }
 
         // 6. Боксы коллизий. Только после scale и position: размер берётся из уже стоящей модели.
@@ -184,7 +178,7 @@ export class App {
         window.devices.presetUI = presetUI;
 
         try {
-            const { UIManager } = await import('../ui/UIManager.js?v=7');
+            const { UIManager } = await import('../ui/UIManager.js?v=8');
             const ui = new UIManager({ generator, rlcBoard, oscilloscope, cableManager, simManager, keyboard });
             ui.mount(document.body);
             window.devices.ui = ui;

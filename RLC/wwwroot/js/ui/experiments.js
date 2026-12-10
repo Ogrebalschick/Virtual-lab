@@ -1,6 +1,6 @@
 ﻿import { RLCPhysics } from '../physics/RLCPhysics.js';
 import { esc, formatHz, formatOhm, formatV, inputNum, num, parseNum } from './format.js';
-import { f0Of, findPeak, fResAnalytic, halfWidth, PROBE, qTheory, sleep } from './analysis.js';
+import { f0Of, findPeak, fResAnalytic, halfWidth, PROBE, qTheory, sleep } from './analysis.js?v=2';
 import { html, mathHTML } from './katexView.js';
 import { capturePoint, persist } from './journal.js';
 import { computeSweep, drawChart, renderSweepTable, updateCompare } from './charts.js';
@@ -171,27 +171,21 @@ export function sweep(ui, mode) {
 }
 
 export async function setProbe(ui, mode) {
-    const target = mode === 'LC' ? PROBE.LC : PROBE.C;
-    const wasValid = !!ui.cableManager.isCircuitValid?.();
+    if (mode === 'LC') {
+        ui.sim.probeOverride = 'LC';
+        ui.setStatus('Отдельной клеммы LC нет. Экран CH2 показывает ULC.');
+        return;
+    }
     if (typeof ui.cableManager.setCH2Probe !== 'function') {
         ui.sim.probeOverride = mode;
         ui.setStatus('В CableManager нет setCH2Probe. Экран переключён логически — добавь правку, если щуп должен переехать в 3D.');
         return;
     }
     await ui.withBusy(async () => {
-        const result = await ui.cableManager.setCH2Probe(target);
-        const stillValid = !!ui.cableManager.isCircuitValid?.();
-        if (result?.ok && wasValid && !stillValid && mode === 'LC') {
-            await ui.cableManager.setCH2Probe(PROBE.C);
-            ui.sim.probeOverride = 'LC';
-            ui.setStatus('Лишний провод размыкал проверку цепи, щуп возвращён на C. Экран CH2 всё равно показывает ULC.');
-            return;
-        }
+        const result = await ui.cableManager.setCH2Probe(PROBE.C);
         if (result?.ok) {
             ui.sim.probeOverride = null;
-            ui.setStatus(mode === 'LC'
-                ? 'CH2 на выходе LC. Если клемма была занята динамиком, вторая вилка чуть выше — смещение в CableManager.setCH2Probe.'
-                : 'CH2 снова на конденсаторе.');
+            ui.setStatus('CH2 на конденсаторе.');
             return;
         }
         ui.sim.probeOverride = mode;
