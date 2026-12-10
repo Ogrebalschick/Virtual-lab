@@ -15,10 +15,7 @@ export function panelTemplate() {
   <span id="lab-chip-ch1">CH1</span>
   <span id="lab-chip-ch2">CH2</span>
 </div>
-<dl class="ui-readout">
-  <div><dt>${i(L`R`, 'R')}</dt><dd><b id="lab-r">—</b></dd></div>
-</dl>
-<p class="ui-help">На ручке резистора нет шкалы в омах, поэтому сопротивление показано здесь. Частоту читай на генераторе. Напряжения и сдвиг по времени читай на осциллографе и записывай в бумажный отчёт.</p>
+<p class="ui-help">Сопротивление в омах написано в левом верхнем углу экрана: на ручке шкалы нет. Частоту читай на генераторе. Напряжения и сдвиг по времени читай на осциллографе и записывай в бумажный отчёт.</p>
 <nav class="ui-tabs" role="tablist">
   <button type="button" class="is-allowed" data-tab="guide">Инструкция</button>
   <button type="button" class="is-allowed" data-tab="exp1">Опыт 1</button>

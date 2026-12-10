@@ -1,7 +1,7 @@
 ﻿import { formatOhm } from './format.js';
 import { speakerLinks } from './analysis.js?v=2';
 import { ensureKatexCss, renderMath } from './katexView.js';
-import { panelTemplate } from './panelTemplate.js?v=9';
+import { panelTemplate } from './panelTemplate.js?v=10';
 import { setProbe } from './experiments.js?v=2';
 
 const CONTROL_MODE_KEY = 'rlc-control-mode';
@@ -39,6 +39,12 @@ export class UIManager {
         this._helpBtn.addEventListener('click', () => this.togglePanel());
         parent.appendChild(this._helpBtn);
 
+        this._rBadge = document.createElement('div');
+        this._rBadge.id = 'lab-r-badge';
+        this._rBadge.innerHTML = '<span>R</span><b>—</b>';
+        parent.appendChild(this._rBadge);
+        this._rValue = this._rBadge.querySelector('b');
+
         this.cacheNodes();
         this.bind();
         this.#readSavedTab();
@@ -63,7 +69,10 @@ export class UIManager {
         window.clearInterval(this._timer);
         document.getElementById('ui-panel')?.remove();
         document.getElementById('help-toggle-btn')?.remove();
+        document.getElementById('lab-r-badge')?.remove();
         this._helpBtn = null;
+        this._rBadge = null;
+        this._rValue = null;
     }
 
     injectCss() {
@@ -71,7 +80,7 @@ export class UIManager {
         if (document.querySelector('link[data-rlc-ui]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = 'css/ui-panel.css?v=4';
+        link.href = 'css/ui-panel.css?v=5';
         link.dataset.rlcUi = '1';
         document.head.appendChild(link);
     }
@@ -81,7 +90,6 @@ export class UIManager {
         this.nodes = {
             status: q('#lab-status'),
             wave: q('#lab-wave'),
-            r: q('#lab-r'),
             chipGen: q('#lab-chip-gen'),
             chipCircuit: q('#lab-chip-circuit'),
             chipSpk: q('#lab-chip-spk'),
@@ -172,7 +180,7 @@ export class UIManager {
 
     refresh() {
         const on = !!this.generator.buttons?.isPowerOn;
-        this.nodes.r.textContent = formatOhm(this.rlc.state.R);
+        if (this._rValue) this._rValue.textContent = formatOhm(this.rlc.state.R);
 
         const valid = !!this.cableManager.isCircuitValid?.();
         const sp = speakerLinks(this.cableManager.cables);

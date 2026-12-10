@@ -40,6 +40,39 @@
     transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0s;
 }
 
+/* Сопротивление видно без открытия справки: на ручке платы шкалы нет. */
+#lab-r-badge {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 60;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 193, 77, 0.45);
+    background: rgba(12, 16, 26, 0.88);
+    color: #ffc14d;
+    font: 600 18px/1.2 "Segoe UI", system-ui, sans-serif;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    user-select: none;
+}
+
+#lab-r-badge span {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #93a0b4;
+}
+
+#lab-r-badge b {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
 /* Кнопка «?» / «×» для открытия/закрытия панели */
 #help-toggle-btn {
     position: fixed;
