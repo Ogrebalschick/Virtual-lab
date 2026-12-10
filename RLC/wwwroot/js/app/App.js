@@ -1,5 +1,5 @@
 ﻿import * as THREE from 'three';
-import { SceneSetup } from '../core/SceneSetup.js?v=14';
+import { SceneSetup } from '../core/SceneSetup.js?v=15';
 import { InputRouter } from '../core/InputRouter.js?v=7';
 import { RenderLoop } from '../core/RenderLoop.js';
 import { KeyboardControls } from '../core/KeyboardControls.js?v=12';
@@ -25,6 +25,14 @@ export class App {
         const loop = new RenderLoop(scene);
 
         const S = 18;
+        const FLOOR_Y = -1.5;
+
+        // Низ модели садится на столешницу, origin прибора может быть не внизу.
+        const seatOnTable = (model, surfaceY) => {
+            model.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(model);
+            model.position.y += surfaceY - box.min.y;
+        };
 
         // 1. Генератор
         const generator = new GeneratorDevice({
@@ -34,28 +42,24 @@ export class App {
         });
         await generator.load();
         generator.model.scale.setScalar(S);
-        generator.model.position.set(-35, 10.0, 0);
+        generator.model.position.set(-35, 0, 0);
         applyInstrumentShadows(generator.model);
-        {
-            const _b = new THREE.Box3().setFromObject(generator.model);
-            console.log('[BBox] Generator',
-                'minX=', _b.min.x.toFixed(2), 'maxX=', _b.max.x.toFixed(2),
-                'minY=', _b.min.y.toFixed(2), 'maxY=', _b.max.y.toFixed(2),
-                'minZ=', _b.min.z.toFixed(2), 'maxZ=', _b.max.z.toFixed(2),
-                '| scale=', generator.model.scale.x, generator.model.scale.y, generator.model.scale.z,
-                '| pos=', generator.model.position.x.toFixed(2), generator.model.position.y.toFixed(2), generator.model.position.z.toFixed(2));
-        }
 
-        // 2. Стол — до плат, чтобы посадить их на столешницу
+        // 2. Стол — до плат, чтобы посадить их на столешницу.
+        // TableNew длинный по Z и узкий по X. Поворот на 90° кладёт длину вдоль ряда приборов.
+        // Масштаб равномерный: ножки остаются как в файле. 112 накрывает приборы с запасом по краям.
         let tableModel = null;
         try {
             tableModel = await loader.load({
-                path: 'models/Table.glb',
+                path: 'models/TableNew.glb',
                 position: { x: 0, y: 0, z: 0 },
                 scale: 1,
             });
-            tableModel.scale.set(14.51, 6.0, 17.95);
-            tableModel.position.set(-61.83, -1.5, 1.37);
+            const TABLE_SCALE = 112;
+            tableModel.scale.setScalar(TABLE_SCALE);
+            tableModel.rotation.y = Math.PI / 2;
+            // Центр пятна приборов: X −43.4…31.3, Z −18.1…23.4
+            tableModel.position.set(-6.07, 0, 2.68);
             tableModel.traverse(c => {
                 if (c.isMesh) {
                     c.castShadow = false;
@@ -64,16 +68,30 @@ export class App {
             });
             scene.scene.add(tableModel);
 
-            const _b = new THREE.Box3().setFromObject(tableModel);
-            window._tableSurfaceY = _b.max.y;
+            const box = new THREE.Box3().setFromObject(tableModel);
+            tableModel.position.y += FLOOR_Y - box.min.y;
+            const placed = new THREE.Box3().setFromObject(tableModel);
+            window._tableSurfaceY = placed.max.y;
             console.log('[BBox] Table',
-                'minX=', _b.min.x.toFixed(2), 'maxX=', _b.max.x.toFixed(2),
-                'minY=', _b.min.y.toFixed(2), 'maxY=', _b.max.y.toFixed(2),
-                'minZ=', _b.min.z.toFixed(2), 'maxZ=', _b.max.z.toFixed(2),
+                'minX=', placed.min.x.toFixed(2), 'maxX=', placed.max.x.toFixed(2),
+                'minY=', placed.min.y.toFixed(2), 'maxY=', placed.max.y.toFixed(2),
+                'minZ=', placed.min.z.toFixed(2), 'maxZ=', placed.max.z.toFixed(2),
                 '| scale=', tableModel.scale.x, tableModel.scale.y, tableModel.scale.z,
                 '| pos=', tableModel.position.x.toFixed(2), tableModel.position.y.toFixed(2), tableModel.position.z.toFixed(2));
         } catch (err) {
-            console.warn('Стол (Table.glb) не загружен:', err);
+            console.warn('Стол (TableNew.glb) не загружен:', err);
+        }
+
+        const tableSurfaceY = window._tableSurfaceY ?? FLOOR_Y;
+        seatOnTable(generator.model, tableSurfaceY);
+        {
+            const _b = new THREE.Box3().setFromObject(generator.model);
+            console.log('[BBox] Generator',
+                'minX=', _b.min.x.toFixed(2), 'maxX=', _b.max.x.toFixed(2),
+                'minY=', _b.min.y.toFixed(2), 'maxY=', _b.max.y.toFixed(2),
+                'minZ=', _b.min.z.toFixed(2), 'maxZ=', _b.max.z.toFixed(2),
+                '| scale=', generator.model.scale.x, generator.model.scale.y, generator.model.scale.z,
+                '| pos=', generator.model.position.x.toFixed(2), generator.model.position.y.toFixed(2), generator.model.position.z.toFixed(2));
         }
 
         // 3. Платы L, C, R
@@ -86,7 +104,7 @@ export class App {
         rlcBoard.layoutRow({
             centerX: 3.3,
             centerZ: 18,
-            surfaceY: window._tableSurfaceY ?? -1.5,
+            surfaceY: tableSurfaceY,
             gap: 2,
             scale: S,
             order: ['L', 'R', 'C'],
@@ -102,7 +120,8 @@ export class App {
         });
         await oscilloscope.load();
         oscilloscope.model.scale.setScalar(S);
-        oscilloscope.model.position.set(-1.4, 10.0, -11.6);
+        oscilloscope.model.position.set(-1.4, 0, -11.6);
+        seatOnTable(oscilloscope.model, tableSurfaceY);
         applyInstrumentShadows(oscilloscope.model);
         {
             const _b = new THREE.Box3().setFromObject(oscilloscope.model);
@@ -122,8 +141,9 @@ export class App {
             scene.scene.add(model);
             if (cfg.path.includes('Dynamic')) {
                 speakerModel = model;
-                speakerModel.position.set(25.3, 10.0, 0.0);
+                speakerModel.position.set(25.3, 0, 0.0);
                 speakerModel.scale.setScalar(S);
+                seatOnTable(speakerModel, tableSurfaceY);
                 applyInstrumentShadows(speakerModel);
                 {
                     const _b = new THREE.Box3().setFromObject(speakerModel);

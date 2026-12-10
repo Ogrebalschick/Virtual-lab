@@ -20,7 +20,7 @@ export class SceneSetup {
         this.scene.background = new THREE.Color(ROOM_BG);
 
         this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-        this.camera.position.set(-6, 28, 95);
+        this.camera.position.set(-6, 55, 130);
 
         this.contextLost = false;
         this._envRT = null;
@@ -168,7 +168,7 @@ export class SceneSetup {
     #buildControls() {
         const controls = new OrbitControls(this.camera, this.renderer.domElement);
         controls.enableDamping = true;
-        controls.target.set(-6, 10, 1.4);
+        controls.target.set(-6, 18, 2.7);
         controls.maxPolarAngle = Math.PI / 2 - 0.05;
         return controls;
     }
@@ -212,7 +212,7 @@ export class SceneSetup {
 
         // Основной направленный — тёплый белый
         const dirLight = new THREE.DirectionalLight(0xfff5e6, 1.6);
-        dirLight.position.set(4, 9, 6);
+        dirLight.position.set(-10, 80, 40);
         dirLight.castShadow = true;
         dirLight.shadow.mapSize.set(2048, 2048);
         dirLight.shadow.radius = 2;
@@ -220,22 +220,22 @@ export class SceneSetup {
         dirLight.shadow.normalBias = 0.02;
         const cam = dirLight.shadow.camera;
         cam.near = 1;
-        cam.far = 60;
-        cam.left = -30;
-        cam.right = 30;
-        cam.top = 20;
-        cam.bottom = -15;
+        cam.far = 160;
+        cam.left = -80;
+        cam.right = 80;
+        cam.top = 50;
+        cam.bottom = -50;
         this.scene.add(dirLight);
 
         // Заполняющий — убирает жёсткие тени с тыльных сторон
         const fillLight = new THREE.DirectionalLight(0xd0d8f0, 0.7);
-        fillLight.position.set(-5, 7, -8);
+        fillLight.position.set(-30, 60, -20);
         fillLight.castShadow = false;
         this.scene.add(fillLight);
 
         // Точечный свет над столом — подсвечивает приборы снизу-сверху
-        const tableLight = new THREE.PointLight(0xfff0d0, 0.8, 50);
-        tableLight.position.set(-5, 4, 3);
+        const tableLight = new THREE.PointLight(0xfff0d0, 0.8, 120);
+        tableLight.position.set(-6, 55, 3);
         this.scene.add(tableLight);
     }
 
