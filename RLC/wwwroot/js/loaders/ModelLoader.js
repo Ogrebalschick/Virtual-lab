@@ -81,7 +81,7 @@ export function capObjectTextures(root, maxSize = MAX_TEXTURE_SIZE) {
             if (!mat) continue;
             for (const key of Object.keys(mat)) {
                 const tex = mat[key];
-                if (!tex?.isTexture || tex.isRenderTargetTexture) continue;
+                if (!tex?.isTexture || tex.isRenderTargetTexture || tex.userData?.live) continue;
                 const image = tex.image;
                 if (!image) continue;
                 if ((image.width || 0) < 1 || (image.height || 0) < 1) {

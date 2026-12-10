@@ -8,6 +8,8 @@ export class OscilloscopeDisplay {
         this.ctx = this.canvas.getContext('2d');
         this.texture = new THREE.CanvasTexture(this.canvas);
         this.texture.colorSpace = THREE.SRGBColorSpace;
+        // Холст больше 512px. Без метки его заменят уменьшенной копией, и экран застынет.
+        this.texture.userData.live = true;
         this.texture.generateMipmaps = false;
         this.texture.minFilter = THREE.LinearFilter;
         this.texture.magFilter = THREE.LinearFilter;
