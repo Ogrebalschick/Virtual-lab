@@ -6,7 +6,7 @@ import { KeyboardControls } from '../core/KeyboardControls.js?v=10';
 import { TerminalRegistry } from '../core/TerminalRegistry.js';
 import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=6';
-import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=7';
+import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=8';
 import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=6';
 import { CableManager } from '../cables/CableManager.js?v=7';
 import { TerminalSelector } from '../cables/TerminalSelector.js?v=6';
