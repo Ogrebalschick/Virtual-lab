@@ -68,11 +68,11 @@ export class RLCBoard {
         }
     }
 
-    // Ряд слева направо: L, C, R. Группа стоит в центре ряда, низ каждой платы — на surfaceY.
+    // Ряд слева направо: L, R, C. Группа стоит в центре ряда, низ каждой платы — на surfaceY.
     layoutRow({ centerX = 3.3, centerZ = 18, surfaceY = -1.5, gap = 2, scale = 18 } = {}) {
         if (!this.model) return;
 
-        const order = ['L', 'C', 'R'];
+        const order = ['L', 'R', 'C'];
         this.model.rotation.set(0, 0, 0);
         this.model.scale.setScalar(scale);
         this.model.position.set(centerX, 0, centerZ);
