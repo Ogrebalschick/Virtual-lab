@@ -1,4 +1,27 @@
-﻿export class TerminalRegistry {
+﻿// Гнёзда одного цвета в GLB делят один материал. Клон на меш, иначе emissive зажигает все сразу.
+function ownHighlightMaterial(mesh) {
+    if (mesh.userData.highlightMaterial) return mesh.userData.highlightMaterial;
+
+    const source = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    if (!source?.emissive) return source || null;
+
+    const clone = source.clone();
+    if (mesh.userData.originalEmissive == null) {
+        mesh.userData.originalEmissive = source.emissive.getHex();
+    }
+
+    if (Array.isArray(mesh.material)) {
+        const next = mesh.material.slice();
+        next[0] = clone;
+        mesh.material = next;
+    } else {
+        mesh.material = clone;
+    }
+    mesh.userData.highlightMaterial = clone;
+    return clone;
+}
+
+export class TerminalRegistry {
     constructor() {
         this.entries = new Map();
     }
@@ -36,7 +59,7 @@
 
         object.traverse((child) => {
             if (!child.isMesh || !child.material) return;
-            const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+            const mat = ownHighlightMaterial(child);
             if (!mat?.emissive) return;
 
             if (isHighlighted) {

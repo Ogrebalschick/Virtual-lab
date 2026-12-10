@@ -3,7 +3,7 @@ import { SceneSetup } from '../core/SceneSetup.js?v=11';
 import { InputRouter } from '../core/InputRouter.js?v=6';
 import { RenderLoop } from '../core/RenderLoop.js';
 import { KeyboardControls } from '../core/KeyboardControls.js?v=11';
-import { TerminalRegistry } from '../core/TerminalRegistry.js';
+import { TerminalRegistry } from '../core/TerminalRegistry.js?v=1';
 import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=6';
 import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=8';
