@@ -2,7 +2,7 @@
 import { SceneSetup } from '../core/SceneSetup.js';
 import { InputRouter } from '../core/InputRouter.js';
 import { RenderLoop } from '../core/RenderLoop.js';
-import { KeyboardControls } from '../core/KeyboardControls.js?v=4';
+import { KeyboardControls } from '../core/KeyboardControls.js?v=5';
 import { TerminalRegistry } from '../core/TerminalRegistry.js';
 import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
 import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js';

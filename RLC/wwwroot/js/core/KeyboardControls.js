@@ -178,7 +178,7 @@ export class KeyboardControls {
         this._lastX = event.clientX;
         this._lastY = event.clientY;
         this._yaw += dx * LOOK_SPEED;
-        this._pitch -= dy * LOOK_SPEED;
+        this._pitch += dy * LOOK_SPEED;
         this._pitch = THREE.MathUtils.clamp(this._pitch, -PITCH_LIMIT, PITCH_LIMIT);
         this.#applyLook();
     }
