@@ -1,6 +1,6 @@
 ﻿import * as THREE from 'three';
 import { createCable, CABLE_SETTINGS } from './CablePhysics.js';
-import { CircuitValidator } from './CircuitValidator.js?v=2';
+import { CircuitValidator } from './CircuitValidator.js?v=3';
 
 export class CableManager {
     constructor({ scene, camera, controls, registry, collisionWorld = null, onMoved = null }) {
@@ -119,7 +119,7 @@ export class CableManager {
     async setupStandardCircuit() {
         await this.setupCircuitPresetOrdered(['C', 'L', 'R']);
         const t = (name) => this.findTerminal(name);
-        await this.createCableBetween(t('Red_Right_Clemma'), t('CH1_INPUT'));
+        await this.createCableBetween(t('Red_Left_Clemma'), t('CH1_INPUT'));
         await this.createCableBetween(t('C_CH2'), t('CH2_INPUT'));
         this.settleAll();
         console.log('Попытка сборки стандартной схемы завершена.');
@@ -254,7 +254,7 @@ export class CableManager {
         const first = components[0];
         const last = components[components.length - 1];
 
-        await this.createCableBetween(t('Red_Left_Clemma'), t(`${first}_Input_Plus`));
+        await this.createCableBetween(t('Red_Right_Clemma'), t(`${first}_Input_Plus`));
         await this.createCableBetween(t('Black_Clemma_Right'), t(`${first}_Input_Minus`));
 
         for (let i = 0; i < components.length - 1; i++) {

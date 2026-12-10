@@ -11,7 +11,8 @@
             (c[1]?.endsWith(suffix) && c[0] === exact)
         );
 
-        const genOut = hasSuffix('_Input_Plus', 'Red_Left_Clemma');
+        // OUTPUT на панели: правое красное и правое чёрное. CRO на контур не идёт.
+        const genOut = hasSuffix('_Input_Plus', 'Red_Right_Clemma');
         const genGnd = hasSuffix('_Input_Minus', 'Black_Clemma_Right');
         const spkOut = hasSuffix('_Spk_Plus', 'Red_Clemma');
         const spkGnd = hasSuffix('_Spk_Minus', 'Black_Clemma');
