@@ -8,13 +8,17 @@
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            // Ждем немного, чтобы DOM гарантированно загрузился
-            await Task.Delay(100);
+        if (!firstRender)
+            return;
 
-            // Вызываем JS функцию инициализации
-            await JS.InvokeVoidAsync("initSignalGenerator");
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/main.js");
+        try
+        {
+            await module.InvokeVoidAsync("initSignalGenerator");
+        }
+        finally
+        {
+            await module.DisposeAsync();
         }
     }
 }

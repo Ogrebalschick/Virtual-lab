@@ -21,10 +21,17 @@
 @code {
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (!firstRender)
+            return;
+
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/main.js");
+        try
         {
-            await Task.Delay(100);
-            await JS.InvokeVoidAsync("initSignalGenerator");
+            await module.InvokeVoidAsync("initSignalGenerator");
+        }
+        finally
+        {
+            await module.DisposeAsync();
         }
     }
 }

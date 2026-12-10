@@ -14,7 +14,7 @@ function hideBootOverlay() {
     });
 }
 
-window.initSignalGenerator = () => {
+export function initSignalGenerator() {
     if (bootPromise) return bootPromise;
 
     bootPromise = (async () => {
@@ -29,4 +29,6 @@ window.initSignalGenerator = () => {
     })();
 
     return bootPromise;
-};
+}
+
+window.initSignalGenerator = initSignalGenerator;
