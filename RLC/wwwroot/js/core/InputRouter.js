@@ -2,12 +2,32 @@
     constructor(scene) {
         this.scene = scene;
         this.handlers = [];
+        this._orbiting = false;
+        this._hoverQueued = false;
+        this._lastMove = null;
+
+        const controls = scene.controls;
+        controls.addEventListener('start', () => { this._orbiting = true; });
+        controls.addEventListener('end', () => { this._orbiting = false; });
+
         this.#attach();
     }
 
     register(handler) {
         this.handlers.push(handler);
-        return this;
+    }
+
+    #viewDragging() {
+        if (!this.scene.controls.enabled) return false;
+        if (this._orbiting) return true;
+        return Boolean(window.devices?.keyboard?.isLooking);
+    }
+
+    #dispatchMove(event) {
+        for (const h of this.handlers) {
+            if (h.onPointerMove?.(event, this.scene.raycaster, this.scene.mouse)) return;
+        }
+        document.body.style.cursor = 'default';
     }
 
     #attach() {
@@ -21,6 +41,8 @@
             for (const h of this.handlers) {
                 if (h.onPointerDown?.(e, this.scene.raycaster, this.scene.mouse)) {
                     e.rlcHandled = true;
+                    // Орбита уже получила этот клик. Сбрасываем её, только если прибор забрал управление.
+                    if (!this.scene.controls.enabled) this._orbiting = false;
                     return;
                 }
             }
@@ -28,10 +50,27 @@
 
         canvas.addEventListener('pointermove', (e) => {
             this.scene.updateMouse(e);
-            for (const h of this.handlers) {
-                if (h.onPointerMove?.(e, this.scene.raycaster, this.scene.mouse)) return;
+            this._lastMove = e;
+
+            // Вращение ручки идёт синхронно. Пока controls выключены, камера не крутится.
+            if (!this.scene.controls.enabled) {
+                this.#dispatchMove(e);
+                return;
             }
-            document.body.style.cursor = 'default';
+
+            if (this.#viewDragging()) {
+                if (!window.devices?.keyboard?.isLooking) document.body.style.cursor = 'default';
+                return;
+            }
+
+            if (this._hoverQueued) return;
+            this._hoverQueued = true;
+            requestAnimationFrame(() => {
+                this._hoverQueued = false;
+                const move = this._lastMove;
+                if (!move || this.#viewDragging()) return;
+                this.#dispatchMove(move);
+            });
         });
 
         window.addEventListener('pointerup', (e) => {

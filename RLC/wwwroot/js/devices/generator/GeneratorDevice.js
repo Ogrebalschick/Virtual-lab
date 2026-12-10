@@ -1,9 +1,11 @@
 ﻿import * as THREE from 'three';
 import { GeneratorDisplay } from './GeneratorDisplay.js';
 import { KnobController } from './KnobController.js';
-import { ButtonController } from './ButtonController.js';
+import { ButtonController } from './ButtonController.js?v=2';
 import { resolveSnap } from '../../config/snapPresets.js';
 import { AudioEngine } from '../../audio/AudioEngine.js'; // Проверь путь!
+import { findAncestor, objectsByName, raycastFirst } from '../../core/pointerPick.js';
+import { subtreeCastsShadow } from '../../loaders/ModelLoader.js?v=2';
 
 export class GeneratorDevice {
     constructor({ scene, renderer, camera, controls, registry, loader, position }) {
@@ -107,6 +109,10 @@ export class GeneratorDevice {
 
         const terminals = this.loader.findTerminals(this.model, this.TERMINAL_NAMES);
         this.registry.registerMany(terminals, resolveSnap('generator'));
+        this.pickTargets = objectsByName(this.model, [
+            ...this.knobs.KNOB_NAMES,
+            ...this.buttons.interactiveNames(),
+        ]);
 
         // Первичный расчет значений (проверит питание и либо включит, либо выключит экран)
         this.updateDisplayValues();
@@ -189,47 +195,34 @@ export class GeneratorDevice {
         return this.state.amplitudeV > 0.05;
     }
 
+    #controlAt(raycaster, mouse) {
+        const hit = raycastFirst(raycaster, mouse, this.camera, this.pickTargets);
+        return findAncestor(hit, (node) => this.knobs.isKnob(node.name) || this.buttons.isButton(node.name));
+    }
+
     onPointerDown(event, raycaster, mouse) {
         if (event.button !== 0 || !this.model) return false;
 
-        raycaster.setFromCamera(mouse, this.camera);
-        const intersects = raycaster.intersectObject(this.model, true);
+        const targetObj = this.#controlAt(raycaster, mouse);
+        if (!targetObj) return false;
 
-        if (intersects.length > 0) {
-            let clickedObj = intersects[0].object;
-            let targetObj = null;
+        this.controls.enabled = false;
+        this.audio.init();
 
-            while (clickedObj) {
-                const name = clickedObj.name;
-                if (this.knobs.isKnob(name) || this.buttons.isButton(name)) {
-                    targetObj = clickedObj;
-                    break;
-                }
-                clickedObj = clickedObj.parent;
+        if (this.knobs.isKnob(targetObj.name)) {
+            if (targetObj.name === 'Frequency_Button' || targetObj.name === 'Freq_HZ_Button') {
+                this.freqLocked = false;
             }
-
-            if (targetObj) {
-                this.controls.enabled = false;
-
-                this.audio.init(); 
-
-                if (this.knobs.isKnob(targetObj.name)) {
-                    if (targetObj.name === 'Frequency_Button' || targetObj.name === 'Freq_HZ_Button') {
-                        this.freqLocked = false;
-                    }
-                    if (targetObj.name === 'Voltage_Button' || targetObj.name === 'Amplitude_Button') {
-                        this.ampLocked = false;
-                    }
-                    this.knobs.start(targetObj, event);
-                    document.body.style.cursor = 'grabbing';
-                } else {
-                    this.buttons.handle(targetObj);
-                    this.updateDisplayValues(); // При нажатии на кнопку (включая Power) обновляем состояние
-                }
-                return true;
+            if (targetObj.name === 'Voltage_Button' || targetObj.name === 'Amplitude_Button') {
+                this.ampLocked = false;
             }
+            this.knobs.start(targetObj, event);
+            document.body.style.cursor = 'grabbing';
+        } else {
+            this.buttons.handle(targetObj);
+            this.updateDisplayValues(); // При нажатии на кнопку (включая Power) обновляем состояние
         }
-        return false;
+        return true;
     }
 
     onPointerMove(event, raycaster, mouse) {
@@ -238,23 +231,13 @@ export class GeneratorDevice {
         if (this.knobs.active) {
             this.knobs.move(event);
             this.updateDisplayValues(); // Обновляем расчеты при каждом движении мыши
+            if (subtreeCastsShadow(this.knobs.active)) this.renderer.shadowMap.needsUpdate = true;
             return true;
         }
 
-        raycaster.setFromCamera(mouse, this.camera);
-        const intersects = raycaster.intersectObject(this.model, true);
-        if (intersects.length > 0) {
-            let obj = intersects[0].object;
-            while (obj) {
-                const name = obj.name;
-                if (this.knobs.isKnob(name) || this.buttons.isButton(name)) {
-                    document.body.style.cursor = 'pointer';
-                    return true;
-                }
-                obj = obj.parent;
-            }
-        }
-        return false;
+        if (!this.#controlAt(raycaster, mouse)) return false;
+        document.body.style.cursor = 'pointer';
+        return true;
     }
 
     onPointerUp() {

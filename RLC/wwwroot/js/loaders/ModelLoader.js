@@ -20,6 +20,57 @@ function releaseImage(image) {
     else if (typeof HTMLImageElement !== 'undefined' && image instanceof HTMLImageElement) image.src = '';
 }
 
+const _shadowBox = new THREE.Box3();
+const _shadowSize = new THREE.Vector3();
+// Корпус прибора в сцене около 15–18 единиц. Винты, клеммы и ручки меньше 3.
+const SHADOW_EXTENT = 3;
+
+export function subtreeCastsShadow(object) {
+    if (!object) return false;
+    if (object.castShadow) return true;
+    let found = false;
+    object.traverse((node) => {
+        if (node.castShadow) found = true;
+    });
+    return found;
+}
+
+// Тень отбрасывают и принимают только крупные детали.
+// Мелкая деталь принимает тень, только если делит материал с крупной:
+// иначе у одного материала появляются две шейдерные программы.
+export function applyInstrumentShadows(root) {
+    if (!root) return;
+    root.updateMatrixWorld(true);
+
+    const meshes = [];
+    root.traverse((obj) => {
+        if (obj.isMesh) meshes.push(obj);
+    });
+
+    const large = new Set();
+    for (const mesh of meshes) {
+        _shadowBox.setFromObject(mesh);
+        if (_shadowBox.isEmpty()) continue;
+        _shadowBox.getSize(_shadowSize);
+        const extent = Math.max(_shadowSize.x, _shadowSize.y, _shadowSize.z);
+        if (extent >= SHADOW_EXTENT) large.add(mesh);
+    }
+
+    const receiveMats = new Set();
+    for (const mesh of large) {
+        const mats = mesh.material ? [].concat(mesh.material) : [];
+        for (const mat of mats) {
+            if (mat) receiveMats.add(mat);
+        }
+    }
+
+    for (const mesh of meshes) {
+        mesh.castShadow = large.has(mesh);
+        const mats = mesh.material ? [].concat(mesh.material) : [];
+        mesh.receiveShadow = mats.some((mat) => receiveMats.has(mat));
+    }
+}
+
 export function capObjectTextures(root, maxSize = MAX_TEXTURE_SIZE) {
     const groups = new Map();
     const pending = [];
@@ -70,10 +121,6 @@ export class ModelLoader {
         const model = gltf.scene;
         model.scale.setScalar(scale);
         capObjectTextures(model);
-
-        model.traverse((c) => {
-            if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; }
-        });
 
         const box = new THREE.Box3().setFromObject(model);
 

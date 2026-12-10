@@ -48,6 +48,17 @@ export class ButtonController {
     }
 
 
+    interactiveNames() {
+        return [
+            ...this.WAVEFORM_NAMES,
+            ...this.FREQ_RANGE_NAMES,
+            this.POWER_SOCKET_NAME,
+            this.POWER_ON_NAME,
+            this.POWER_OFF_NAME,
+            this.SELECT_BUTTON_NAME,
+        ];
+    }
+
     isButton(name) {
         return this.WAVEFORM_NAMES.includes(name) ||
             this.FREQ_RANGE_NAMES.includes(name) ||

@@ -13,6 +13,10 @@ export class OscilloscopeDisplay {
         this.texture.magFilter = THREE.LinearFilter;
         this.isPowered = true;
         this.screenMaterial = null;
+        this.screenMesh = null;
+        this._viewSphere = new THREE.Sphere();
+        this._viewProj = new THREE.Matrix4();
+        this._viewFrustum = new THREE.Frustum();
 
         const screenMesh = model.getObjectByName('Screen');
         if (screenMesh) {
@@ -23,7 +27,22 @@ export class OscilloscopeDisplay {
             screenMesh.material.emissiveIntensity = 1.2;
             screenMesh.material.needsUpdate = true;
             this.screenMaterial = screenMesh.material;
+            this.screenMesh = screenMesh;
         }
+    }
+
+    isInView(camera) {
+        const mesh = this.screenMesh;
+        if (!mesh || !camera) return true;
+        camera.updateMatrixWorld();
+        mesh.updateWorldMatrix(true, false);
+        const geom = mesh.geometry;
+        if (!geom?.boundingSphere) geom?.computeBoundingSphere();
+        if (!geom?.boundingSphere) return true;
+        this._viewSphere.copy(geom.boundingSphere).applyMatrix4(mesh.matrixWorld);
+        this._viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        this._viewFrustum.setFromProjectionMatrix(this._viewProj);
+        return this._viewFrustum.intersectsSphere(this._viewSphere);
     }
 
     setPower(on) {

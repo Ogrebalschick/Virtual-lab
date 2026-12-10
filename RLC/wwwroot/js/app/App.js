@@ -1,19 +1,19 @@
 ﻿import * as THREE from 'three';
-import { SceneSetup } from '../core/SceneSetup.js?v=11';
-import { InputRouter } from '../core/InputRouter.js?v=6';
+import { SceneSetup } from '../core/SceneSetup.js?v=12';
+import { InputRouter } from '../core/InputRouter.js?v=7';
 import { RenderLoop } from '../core/RenderLoop.js';
-import { KeyboardControls } from '../core/KeyboardControls.js?v=11';
+import { KeyboardControls } from '../core/KeyboardControls.js?v=12';
 import { TerminalRegistry } from '../core/TerminalRegistry.js?v=1';
-import { ModelLoader, capObjectTextures } from '../loaders/ModelLoader.js';
-import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=6';
-import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=8';
-import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=6';
-import { CableManager } from '../cables/CableManager.js?v=7';
+import { ModelLoader, capObjectTextures, applyInstrumentShadows } from '../loaders/ModelLoader.js?v=2';
+import { GeneratorDevice } from '../devices/generator/GeneratorDevice.js?v=8';
+import { RLCBoard } from '../devices/rlc/RLCBoard.js?v=10';
+import { OscilloscopeDevice } from '../devices/oscilloscope/OscilloscopeDevice.js?v=8';
+import { CableManager } from '../cables/CableManager.js?v=8';
 import { TerminalSelector } from '../cables/TerminalSelector.js?v=6';
 import { STATIC_MODELS } from '../config/models.js';
 import { resolveSnap } from '../config/snapPresets.js';
 import { CollisionWorld } from '../cables/CollisionWorld.js';
-import { SimulationManager } from './SimulationManager.js?v=1';
+import { SimulationManager } from './SimulationManager.js?v=2';
 import { CircuitPresetUI } from '../ui/CircuitPresetUI.js';
 
 export class App {
@@ -35,6 +35,7 @@ export class App {
         await generator.load();
         generator.model.scale.setScalar(S);
         generator.model.position.set(-35, 10.0, 0);
+        applyInstrumentShadows(generator.model);
         {
             const _b = new THREE.Box3().setFromObject(generator.model);
             console.log('[BBox] Generator',
@@ -89,6 +90,7 @@ export class App {
             gap: 2,
             scale: S,
         });
+        applyInstrumentShadows(rlcBoard.model);
 
         // 4. Осциллограф
         const oscilloscope = new OscilloscopeDevice({
@@ -99,6 +101,7 @@ export class App {
         await oscilloscope.load();
         oscilloscope.model.scale.setScalar(S);
         oscilloscope.model.position.set(-1.4, 10.0, -11.6);
+        applyInstrumentShadows(oscilloscope.model);
         {
             const _b = new THREE.Box3().setFromObject(oscilloscope.model);
             console.log('[BBox] Oscilloscope',
@@ -119,6 +122,7 @@ export class App {
                 speakerModel = model;
                 speakerModel.position.set(25.3, 10.0, 0.0);
                 speakerModel.scale.setScalar(S);
+                applyInstrumentShadows(speakerModel);
                 {
                     const _b = new THREE.Box3().setFromObject(speakerModel);
                     console.log('[BBox] Speaker',
@@ -147,6 +151,7 @@ export class App {
         const cableManager = new CableManager({
             scene: scene.scene, camera: scene.camera, controls: scene.controls, registry,
             collisionWorld,
+            onMoved: () => { scene.renderer.shadowMap.needsUpdate = true; },
         });
 
         // 8. Селектор клемм
@@ -164,6 +169,7 @@ export class App {
         loop.add(cableManager);
         loop.add(simManager);
         loop.add(keyboard);
+        scene.renderer.shadowMap.needsUpdate = true;
         loop.start();
 
         document.body.appendChild(scene.canvas);

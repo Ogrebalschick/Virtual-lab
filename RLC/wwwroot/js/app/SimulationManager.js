@@ -88,7 +88,7 @@ export class SimulationManager {
 
         if (this.oscilloscope?.display) {
             this._oscFrame = (this._oscFrame + 1) % 3;
-            if (this._oscFrame === 0) {
+            if (this._oscFrame === 0 && this.oscilloscope.display.isInView(this.oscilloscope.camera)) {
                 const waveType = this.generator.buttons.activeWaveform;
                 const voltsPerDiv = this.oscilloscope.getVoltsPerDiv();
                 const periodsToShow = this.oscilloscope.getPeriodsToShow();

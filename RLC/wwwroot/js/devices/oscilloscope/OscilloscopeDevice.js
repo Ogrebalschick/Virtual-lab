@@ -1,7 +1,9 @@
 ﻿import * as THREE from 'three';
-import { OscilloscopeDisplay } from './OscilloscopeDisplay.js';
+import { OscilloscopeDisplay } from './OscilloscopeDisplay.js?v=2';
 import { KnobController } from '../generator/KnobController.js';
 import { resolveSnap } from '../../config/snapPresets.js';
+import { findAncestor, objectsByName, raycastFirst } from '../../core/pointerPick.js';
+import { subtreeCastsShadow } from '../../loaders/ModelLoader.js?v=2';
 
 const BUTTONS = [
     'Power_Button',
@@ -77,6 +79,18 @@ export class OscilloscopeDevice {
 
         const terminals = this.loader.findTerminals(this.model, this.TERMINAL_NAMES);
         this.registry.registerMany(terminals, resolveSnap('oscilloscope'));
+        this.pickTargets = objectsByName(this.model, [...BUTTONS, ...this.knobs.KNOB_NAMES]);
+    }
+
+    #controlAt(raycaster, mouse) {
+        const hit = raycastFirst(raycaster, mouse, this.camera, this.pickTargets);
+        return findAncestor(hit, (node) => this.knobs.isKnob(node.name) || BUTTONS.includes(node.name));
+    }
+
+    #usable(node) {
+        if (!node) return false;
+        return node.name === 'Power_Button'
+            || (this.isPowered && (this.knobs.isKnob(node.name) || BUTTONS.includes(node.name)));
     }
 
     getVoltsPerDiv() {
@@ -94,19 +108,7 @@ export class OscilloscopeDevice {
     onPointerDown(event, raycaster, mouse) {
         if (event.button !== 0 || !this.model) return false;
 
-        raycaster.setFromCamera(mouse, this.camera);
-        const intersects = raycaster.intersectObject(this.model, true);
-        if (intersects.length === 0) return false;
-
-        let clickedObj = intersects[0].object;
-        let targetObj = null;
-        while (clickedObj) {
-            if (clickedObj.name && (this.knobs.isKnob(clickedObj.name) || BUTTONS.includes(clickedObj.name))) {
-                targetObj = clickedObj;
-                break;
-            }
-            clickedObj = clickedObj.parent;
-        }
+        const targetObj = this.#controlAt(raycaster, mouse);
         if (!targetObj) return false;
 
         if (targetObj.name === 'Power_Button') {
@@ -149,24 +151,14 @@ export class OscilloscopeDevice {
 
         if (this.knobs.active) {
             if (!this.isPowered) return false;
-            return this.knobs.move(event);
+            const moved = this.knobs.move(event);
+            if (moved && subtreeCastsShadow(this.knobs.active)) this.renderer.shadowMap.needsUpdate = true;
+            return moved;
         }
 
-        raycaster.setFromCamera(mouse, this.camera);
-        const intersects = raycaster.intersectObject(this.model, true);
-        if (intersects.length === 0) return false;
-
-        let obj = intersects[0].object;
-        while (obj) {
-            const usable = obj.name === 'Power_Button'
-                || (this.isPowered && (this.knobs.isKnob(obj.name) || BUTTONS.includes(obj.name)));
-            if (usable) {
-                document.body.style.cursor = 'pointer';
-                return true;
-            }
-            obj = obj.parent;
-        }
-        return false;
+        if (!this.#usable(this.#controlAt(raycaster, mouse))) return false;
+        document.body.style.cursor = 'pointer';
+        return true;
     }
 
     onPointerUp() {

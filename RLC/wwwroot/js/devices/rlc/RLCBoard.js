@@ -1,6 +1,8 @@
 ﻿import * as THREE from 'three';
 import { KnobController } from '../generator/KnobController.js';
 import { resolveSnap } from '../../config/snapPresets.js';
+import { findAncestor, raycastFirst } from '../../core/pointerPick.js';
+import { subtreeCastsShadow } from '../../loaders/ModelLoader.js?v=2';
 
 const TERMINAL_SUFFIXES = [
     'CH2',
@@ -66,6 +68,7 @@ export class RLCBoard {
         if (!this.rKnob) {
             console.warn('Ручка Knob не найдена на плате резистора.');
         }
+        this.pickTargets = this.rKnob ? [this.rKnob] : [];
     }
 
     // Ряд слева направо: L, R, C. Группа стоит в центре ряда, низ каждой платы — на surfaceY.
@@ -158,22 +161,15 @@ export class RLCBoard {
         if (C > 0) this.state.C = C;
     }
 
+    #knobAt(raycaster, mouse) {
+        const hit = raycastFirst(raycaster, mouse, this.camera, this.pickTargets);
+        return findAncestor(hit, (node) => node === this.rKnob || this.knobs.isKnob(node.name));
+    }
+
     onPointerDown(event, raycaster, mouse) {
         if (event.button !== 0 || !this.model) return false;
 
-        raycaster.setFromCamera(mouse, this.camera);
-        const intersects = raycaster.intersectObject(this.model, true);
-        if (intersects.length === 0) return false;
-
-        let clickedObj = intersects[0].object;
-        let targetObj = null;
-        while (clickedObj) {
-            if (clickedObj === this.rKnob || this.knobs.isKnob(clickedObj.name)) {
-                targetObj = clickedObj;
-                break;
-            }
-            clickedObj = clickedObj.parent;
-        }
+        const targetObj = this.#knobAt(raycaster, mouse);
         if (!targetObj) return false;
 
         this.controls.enabled = false;
@@ -191,22 +187,13 @@ export class RLCBoard {
         if (this.knobs.active) {
             this.knobs.move(event);
             this.updateState();
+            if (subtreeCastsShadow(this.knobs.active)) this.renderer.shadowMap.needsUpdate = true;
             return true;
         }
 
-        raycaster.setFromCamera(mouse, this.camera);
-        const intersects = raycaster.intersectObject(this.model, true);
-        if (intersects.length === 0) return false;
-
-        let obj = intersects[0].object;
-        while (obj) {
-            if (obj === this.rKnob || this.knobs.isKnob(obj.name)) {
-                document.body.style.cursor = 'pointer';
-                return true;
-            }
-            obj = obj.parent;
-        }
-        return false;
+        if (!this.#knobAt(raycaster, mouse)) return false;
+        document.body.style.cursor = 'pointer';
+        return true;
     }
 
     onPointerUp() {
@@ -218,20 +205,9 @@ export class RLCBoard {
     onWheel(event, raycaster, mouse) {
         if (!this.model || !this.rKnob) return false;
 
+        if (!this.parts.R) return false;
         raycaster.setFromCamera(mouse, this.camera);
-        const intersects = raycaster.intersectObject(this.model, true);
-        if (intersects.length === 0) return false;
-
-        let obj = intersects[0].object;
-        let onResistor = false;
-        while (obj) {
-            if (obj === this.parts.R) {
-                onResistor = true;
-                break;
-            }
-            obj = obj.parent;
-        }
-        if (!onResistor) return false;
+        if (raycaster.intersectObject(this.parts.R, true).length === 0) return false;
 
         const step = event.shiftKey ? 50 : 5;
         const delta = event.deltaY > 0 ? step : -step;
@@ -249,5 +225,6 @@ export class RLCBoard {
         const maxDeg = this.knobs.maxAngleDeg ?? 145;
         const angleDeg = minDeg + norm * (maxDeg - minDeg);
         this.rKnob.rotation.z = THREE.MathUtils.degToRad(angleDeg);
+        if (subtreeCastsShadow(this.rKnob)) this.renderer.shadowMap.needsUpdate = true;
     }
 }

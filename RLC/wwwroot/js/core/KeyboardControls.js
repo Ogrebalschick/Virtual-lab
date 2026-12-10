@@ -104,6 +104,10 @@ export class KeyboardControls {
         document.addEventListener('pointerlockchange', this._onPointerLock);
     }
 
+    get isLooking() {
+        return this._looking || (this.enabled && this._mouseLook);
+    }
+
     update() {
         const now = performance.now();
         const dt = Math.min((now - this._last) / 1000, MAX_DT);

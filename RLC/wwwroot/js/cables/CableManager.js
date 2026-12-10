@@ -3,12 +3,13 @@ import { createCable, CABLE_SETTINGS } from './CablePhysics.js';
 import { CircuitValidator } from './CircuitValidator.js?v=2';
 
 export class CableManager {
-    constructor({ scene, camera, controls, registry, collisionWorld = null }) {
+    constructor({ scene, camera, controls, registry, collisionWorld = null, onMoved = null }) {
         this.scene = scene;
         this.camera = camera;
         this.controls = controls;
         this.registry = registry;
         this.collisionWorld = collisionWorld;
+        this.onMoved = onMoved;
         this.cables = [];
         this.validator = new CircuitValidator();
         this._id = 0;
@@ -46,6 +47,7 @@ export class CableManager {
             cable.syncMesh();
             cable.asleep = true;
         }
+        this.onMoved?.();
         this.validator.updateConnections(this.cables);
         return entry;
     }
@@ -141,6 +143,7 @@ export class CableManager {
         this.scene.remove(c.plug1);
         this.scene.remove(c.plug2);
         this.cables.splice(index, 1);
+        this.onMoved?.();
         this.validator.updateConnections(this.cables);
     }
 
@@ -156,6 +159,7 @@ export class CableManager {
             if (!c.cable.asleep) awake = true;
         }
         if (!awake) return;
+        this.onMoved?.();
 
         this.collisionWorld?.refresh();
         const list = this._list;
@@ -197,6 +201,7 @@ export class CableManager {
             all[i].syncMesh();
             all[i].asleep = true;
         }
+        this.onMoved?.();
     }
 
     #settleOne(cable) {
@@ -210,6 +215,7 @@ export class CableManager {
         }
         cable.syncMesh();
         cable.asleep = true;
+        this.onMoved?.();
     }
 
     #syncEnds(c) {

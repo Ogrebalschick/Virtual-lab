@@ -48,6 +48,8 @@ export class SceneSetup {
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFShadowMap;
+            // Геометрия стоит на месте, пока не крутят ручку и не двигают провод.
+            renderer.shadowMap.autoUpdate = false;
             renderer.outputColorSpace = THREE.SRGBColorSpace;
             this.#bindContextEvents(renderer);
             this.#startMemoryLog(renderer);
